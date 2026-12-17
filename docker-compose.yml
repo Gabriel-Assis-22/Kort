@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kort-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kort}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kort123}
+      POSTGRES_DB: ${POSTGRES_DB:-kort_db}
+      TZ: UTC
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - kort_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-kort} -d ${POSTGRES_DB:-kort_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: kort-mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP local
+      - "8025:8025" # Interface web (http://localhost:8025)
+
+volumes:
+  kort_postgres_data:

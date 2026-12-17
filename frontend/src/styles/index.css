@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+:root {
+  --cor-primaria: #111827;
+  --cor-secundaria: #d97706;
+}
+
+@theme inline {
+  --color-primaria: var(--cor-primaria);
+  --color-secundaria: var(--cor-secundaria);
+}
