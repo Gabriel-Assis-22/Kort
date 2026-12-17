@@ -1,11 +1,15 @@
+using System.Globalization;
 using Kort.Core.Entities;
 using Kort.Core.Enums;
 using Kort.Core.Exceptions;
 using Kort.Core.Input;
+using Kort.Core.Integrations.Email;
+using Kort.Core.Integrations.WhatsApp;
 using Kort.Core.Mappings;
 using Kort.Core.Output;
 using Kort.Core.Repositories;
 using Kort.Core.Utils;
+using Microsoft.Extensions.Logging;
 
 namespace Kort.Core.Services;
 
@@ -31,21 +35,35 @@ public interface IAgendamentoService
 
 public class AgendamentoService : IAgendamentoService
 {
+    private static readonly CultureInfo CulturaPtBr = new("pt-BR");
+
     private readonly IAgendamentoRepository _repository;
     private readonly IConfiguracaoRepository _configuracaoRepository;
     private readonly IUsuarioRepository _usuarioRepository;
     private readonly ITvService _tvService;
+    private readonly IEmailService _emailService;
+    private readonly IWhatsAppService _whatsAppService;
+    private readonly IOfertaEncaixeService _ofertaEncaixeService;
+    private readonly ILogger<AgendamentoService> _logger;
 
     public AgendamentoService(
         IAgendamentoRepository repository,
         IConfiguracaoRepository configuracaoRepository,
         IUsuarioRepository usuarioRepository,
-        ITvService tvService)
+        ITvService tvService,
+        IEmailService emailService,
+        IWhatsAppService whatsAppService,
+        IOfertaEncaixeService ofertaEncaixeService,
+        ILogger<AgendamentoService> logger)
     {
         _repository = repository;
         _configuracaoRepository = configuracaoRepository;
         _usuarioRepository = usuarioRepository;
         _tvService = tvService;
+        _emailService = emailService;
+        _whatsAppService = whatsAppService;
+        _ofertaEncaixeService = ofertaEncaixeService;
+        _logger = logger;
     }
 
     public async Task<DisponibilidadeOutput> ObterHorariosDisponiveisAsync(DateOnly data, IEnumerable<int> servicoIds)
@@ -260,6 +278,21 @@ public class AgendamentoService : IAgendamentoService
             AgendamentoId = criado.Id
         }, enviarWebPush: true, cancellationToken);
 
+        await ExecutarSemFalharAsync(async () =>
+        {
+            if (!string.IsNullOrWhiteSpace(output.ClienteEmail))
+            {
+                await _emailService.EnviarConfirmacaoAgendamentoAsync(
+                    output.ClienteEmail,
+                    output.ClienteNome,
+                    horaLocal,
+                    resumoServicos,
+                    $"R$ {output.ValorTotalPrevisto.ToString("N2", CulturaPtBr)}",
+                    criado.Status == StatusAgendamento.AguardandoTaxa,
+                    cancellationToken);
+            }
+        }, "e-mail de confirmação de agendamento");
+
         return output;
     }
 
@@ -323,6 +356,9 @@ public class AgendamentoService : IAgendamentoService
         }, cancellationToken);
 
         var output = agendamento.ParaOutput(config.TaxaExpiracaoMinutos);
+        var tz = FusoHorarioHelper.ObterTimeZone(config.FusoHorario);
+        var horaLocal = FusoHorarioHelper.ConverterUtcParaLocal(agendamento.DataHoraInicio, tz).ToString("dd/MM 'às' HH:mm");
+
         await _tvService.NotificarEventoAsync(new EventoNotificacaoOutput
         {
             Tipo = "TaxaConfirmada",
@@ -331,6 +367,21 @@ public class AgendamentoService : IAgendamentoService
             UrlDestino = "/admin/agenda",
             AgendamentoId = output.Id
         }, enviarWebPush: false, cancellationToken);
+
+        await ExecutarSemFalharAsync(async () =>
+        {
+            if (!string.IsNullOrWhiteSpace(output.ClienteEmail))
+            {
+                await _emailService.EnviarConfirmacaoAgendamentoAsync(
+                    output.ClienteEmail,
+                    output.ClienteNome,
+                    horaLocal,
+                    string.Join(" + ", output.Servicos.Select(s => s.Nome)),
+                    $"R$ {output.ValorTotalPrevisto.ToString("N2", CulturaPtBr)}",
+                    aguardandoTaxa: false,
+                    cancellationToken);
+            }
+        }, "e-mail de confirmação após taxa");
 
         return output;
     }
@@ -356,6 +407,9 @@ public class AgendamentoService : IAgendamentoService
         }, cancellationToken);
 
         var output = agendamento.ParaOutput(config.TaxaExpiracaoMinutos);
+        var tz = FusoHorarioHelper.ObterTimeZone(config.FusoHorario);
+        var horaLocal = FusoHorarioHelper.ConverterUtcParaLocal(agendamento.DataHoraInicio, tz).ToString("dd/MM 'às' HH:mm");
+
         await _tvService.NotificarEventoAsync(new EventoNotificacaoOutput
         {
             Tipo = "Cancelamento",
@@ -364,6 +418,19 @@ public class AgendamentoService : IAgendamentoService
             UrlDestino = "/admin/agenda",
             AgendamentoId = output.Id
         }, enviarWebPush: false, cancellationToken);
+
+        await ExecutarSemFalharAsync(async () =>
+        {
+            if (!string.IsNullOrWhiteSpace(output.ClienteEmail))
+            {
+                await _emailService.EnviarCancelamentoAgendamentoAsync(
+                    output.ClienteEmail,
+                    output.ClienteNome,
+                    horaLocal,
+                    "A taxa de reserva não foi confirmada e o horário foi liberado.",
+                    cancellationToken);
+            }
+        }, "e-mail de reserva recusada");
 
         return output;
     }
@@ -417,15 +484,40 @@ public class AgendamentoService : IAgendamentoService
         }, cancellationToken);
 
         var output = agendamento.ParaOutput(config.TaxaExpiracaoMinutos);
+        var ehCancelamento = novoStatus == StatusAgendamento.Cancelado;
+
         await _tvService.NotificarEventoAsync(new EventoNotificacaoOutput
         {
-            Tipo = novoStatus == StatusAgendamento.Cancelado ? "Cancelamento" : "AtualizacaoAgenda",
-            Titulo = novoStatus == StatusAgendamento.Cancelado ? "Agendamento cancelado" : "Agenda atualizada",
+            Tipo = ehCancelamento ? "Cancelamento" : "AtualizacaoAgenda",
+            Titulo = ehCancelamento ? "Agendamento cancelado" : "Agenda atualizada",
             Mensagem = $"{output.ClienteNome} — status: {novoStatus}.",
             UrlDestino = "/admin/agenda",
-            ExibirOverlayTv = novoStatus == StatusAgendamento.Cancelado,
+            ExibirOverlayTv = ehCancelamento,
             AgendamentoId = output.Id
         }, enviarWebPush: false, cancellationToken);
+
+        if (ehCancelamento)
+        {
+            var tz = FusoHorarioHelper.ObterTimeZone(config.FusoHorario);
+            var horaLocal = FusoHorarioHelper.ConverterUtcParaLocal(agendamento.DataHoraInicio, tz).ToString("dd/MM 'às' HH:mm");
+
+            await ExecutarSemFalharAsync(async () =>
+            {
+                if (!string.IsNullOrWhiteSpace(output.ClienteEmail))
+                {
+                    await _emailService.EnviarCancelamentoAgendamentoAsync(
+                        output.ClienteEmail,
+                        output.ClienteNome,
+                        horaLocal,
+                        agendamento.LancamentoFinanceiro?.Observacao,
+                        cancellationToken);
+                }
+            }, "e-mail de cancelamento pelo barbeiro");
+
+            await ExecutarSemFalharAsync(
+                () => _ofertaEncaixeService.DispararParaVagaCanceladaAsync(agendamento, cancellationToken),
+                "disparo de encaixe inteligente");
+        }
 
         return output;
     }
@@ -438,7 +530,11 @@ public class AgendamentoService : IAgendamentoService
         var config = await ObterConfiguracaoObrigatoriaAsync();
         var tz = FusoHorarioHelper.ObterTimeZone(config.FusoHorario);
         var clienteNome = "Cliente";
+        string? clienteEmail = null;
+        string? obsCancelamento = null;
         var horaLocal = string.Empty;
+        Agendamento? agendamentoCancelado = null;
+        var eraConfirmado = false;
 
         var resultado = await _repository.ExecutarComLockAgendaAsync(async () =>
         {
@@ -446,7 +542,10 @@ public class AgendamentoService : IAgendamentoService
                 ?? throw new NaoEncontradoException("Agendamento não encontrado.");
 
             clienteNome = item.Cliente?.Nome ?? "Cliente";
+            clienteEmail = item.Cliente?.Email;
             horaLocal = FusoHorarioHelper.ConverterUtcParaLocal(item.DataHoraInicio, tz).ToString("dd/MM 'às' HH:mm");
+            agendamentoCancelado = item;
+            eraConfirmado = item.Status == StatusAgendamento.Confirmado;
 
             if (item.ClienteId != clienteId)
                 throw new AcessoNegadoException("Você não tem permissão para cancelar este agendamento.");
@@ -483,6 +582,7 @@ public class AgendamentoService : IAgendamentoService
             }
 
             await _repository.SalvarAsync();
+            obsCancelamento = item.LancamentoFinanceiro?.Observacao;
 
             var mensagem = taxaRetida
                 ? "Agendamento cancelado. Como o cancelamento ocorreu fora do prazo da política, a taxa paga ficou retida."
@@ -505,6 +605,26 @@ public class AgendamentoService : IAgendamentoService
             UrlDestino = "/admin/agenda",
             AgendamentoId = resultado.AgendamentoId
         }, enviarWebPush: true, cancellationToken);
+
+        await ExecutarSemFalharAsync(async () =>
+        {
+            if (!string.IsNullOrWhiteSpace(clienteEmail))
+            {
+                await _emailService.EnviarCancelamentoAgendamentoAsync(
+                    clienteEmail,
+                    clienteNome,
+                    horaLocal,
+                    obsCancelamento,
+                    cancellationToken);
+            }
+        }, "e-mail de cancelamento pelo cliente");
+
+        if (eraConfirmado && agendamentoCancelado != null)
+        {
+            await ExecutarSemFalharAsync(
+                () => _ofertaEncaixeService.DispararParaVagaCanceladaAsync(agendamentoCancelado, cancellationToken),
+                "disparo de encaixe inteligente");
+        }
 
         return resultado;
     }
@@ -584,6 +704,7 @@ public class AgendamentoService : IAgendamentoService
         var tz = FusoHorarioHelper.ObterTimeZone(config.FusoHorario);
         var agoraUtc = DateTime.UtcNow;
         var eventosPre = new List<EventoNotificacaoOutput>();
+        var lembretesCliente = new List<(string Nome, string? Email, string? Telefone, string DataHora, string Servicos)>();
         var eventosPos = new List<EventoNotificacaoOutput>();
 
         if (config.MinutosAlertaPreAtendimento > 0)
@@ -594,16 +715,22 @@ public class AgendamentoService : IAgendamentoService
             foreach (var ag in pendentesPre)
             {
                 ag.NotificacaoPreEnviada = true;
-                var hora = FusoHorarioHelper.ConverterUtcParaLocal(ag.DataHoraInicio, tz).ToString("HH:mm");
+                var inicioLocal = FusoHorarioHelper.ConverterUtcParaLocal(ag.DataHoraInicio, tz);
+                var hora = inicioLocal.ToString("HH:mm");
+                var dataHora = inicioLocal.ToString("dd/MM 'às' HH:mm");
                 var servicos = string.Join(" + ", ag.Servicos.OrderBy(s => s.Id).Select(s => s.NomeCongelado));
+                var nomeCliente = ag.Cliente?.Nome ?? "Cliente";
+
                 eventosPre.Add(new EventoNotificacaoOutput
                 {
                     Tipo = "PreAtendimento",
                     Titulo = $"Próximo cliente às {hora}",
-                    Mensagem = $"{ag.Cliente?.Nome ?? "Cliente"} — {servicos}.",
+                    Mensagem = $"{nomeCliente} — {servicos}.",
                     UrlDestino = "/admin/agenda",
                     AgendamentoId = ag.Id
                 });
+
+                lembretesCliente.Add((nomeCliente, ag.Cliente?.Email, ag.Cliente?.TelefoneWhatsApp, dataHora, servicos));
             }
 
             if (pendentesPre.Count > 0)
@@ -636,10 +763,41 @@ public class AgendamentoService : IAgendamentoService
         foreach (var ev in eventosPre)
             await _tvService.NotificarEventoAsync(ev, enviarWebPush: true, cancellationToken);
 
+        foreach (var lembrete in lembretesCliente)
+        {
+            if (!string.IsNullOrWhiteSpace(lembrete.Email))
+            {
+                await ExecutarSemFalharAsync(
+                    () => _emailService.EnviarLembretePreAtendimentoAsync(
+                        lembrete.Email!, lembrete.Nome, lembrete.DataHora, lembrete.Servicos, cancellationToken),
+                    "e-mail de lembrete pré-atendimento");
+            }
+
+            if (!string.IsNullOrWhiteSpace(lembrete.Telefone))
+            {
+                await ExecutarSemFalharAsync(
+                    () => _whatsAppService.EnviarLembretePreAtendimentoAsync(
+                        lembrete.Telefone!, lembrete.Nome, lembrete.DataHora, lembrete.Servicos, cancellationToken),
+                    "WhatsApp de lembrete pré-atendimento");
+            }
+        }
+
         foreach (var ev in eventosPos)
             await _tvService.NotificarEventoAsync(ev, enviarWebPush: true, cancellationToken);
 
         return (eventosPre.Count, eventosPos.Count);
+    }
+
+    private async Task ExecutarSemFalharAsync(Func<Task> acao, string descricao)
+    {
+        try
+        {
+            await acao();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Falha não bloqueante ao executar {Descricao}.", descricao);
+        }
     }
 
     private async Task<BarbeariaConfig> ObterConfiguracaoObrigatoriaAsync()

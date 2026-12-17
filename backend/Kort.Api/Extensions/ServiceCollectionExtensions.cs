@@ -6,6 +6,7 @@ using Kort.Core.Data;
 using Kort.Core.Enums;
 using Kort.Core.Integrations.Email;
 using Kort.Core.Integrations.WebPush;
+using Kort.Core.Integrations.WhatsApp;
 using Kort.Core.Repositories;
 using Kort.Core.Security;
 using Kort.Core.Services;
@@ -41,9 +42,11 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBloqueioHorarioRepository, BloqueioHorarioRepository>();
         services.AddScoped<IAgendamentoRepository, AgendamentoRepository>();
         services.AddScoped<IFinanceiroRepository, FinanceiroRepository>();
+        services.AddScoped<IOfertaEncaixeRepository, OfertaEncaixeRepository>();
 
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddHttpClient<IEmailService, EmailService>();
+        services.AddHttpClient<IWhatsAppService, MetaWhatsAppService>();
         services.AddScoped<IWebPushService, WebPushService>();
         services.AddScoped<INotificacaoTempoRealService, NotificacaoTempoRealService>();
         services.AddScoped<ITvService, TvService>();
@@ -54,12 +57,14 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IServicoService, ServicoService>();
         services.AddScoped<IExpedienteService, ExpedienteService>();
         services.AddScoped<IBloqueioHorarioService, BloqueioHorarioService>();
+        services.AddScoped<IOfertaEncaixeService, OfertaEncaixeService>();
         services.AddScoped<IAgendamentoService, AgendamentoService>();
         services.AddScoped<IFinanceiroService, FinanceiroService>();
 
         services.AddSignalR();
         services.AddHostedService<ExpiracaoReservaWorker>();
         services.AddHostedService<NotificacaoAgendaWorker>();
+        services.AddHostedService<ExpiracaoEncaixeWorker>();
 
         AdicionarAutenticacaoEAutorizacao(services, configuration);
 

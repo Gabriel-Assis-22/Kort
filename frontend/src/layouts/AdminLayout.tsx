@@ -12,7 +12,6 @@ import {
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { BotaoWebPush } from '../components/barbeiro/BotaoWebPush';
-import { MonitorTempoRealBarbeiro } from '../components/barbeiro/MonitorTempoRealBarbeiro';
 import { BaseLayout } from './BaseLayout';
 
 interface AdminLayoutProps {
@@ -90,7 +89,6 @@ export function AdminLayout({ titulo, subtitulo, acaoDireita, children }: AdminL
 
         <div>{children}</div>
       </div>
-      <MonitorTempoRealBarbeiro />
     </BaseLayout>
   );
 }
