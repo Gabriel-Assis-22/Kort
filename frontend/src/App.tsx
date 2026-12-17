@@ -4,10 +4,10 @@ import { AppRoutes } from './routes/AppRoutes';
 
 export function App() {
   return (
-    <TemaProvider>
-      <AuthProvider>
+    <AuthProvider>
+      <TemaProvider>
         <AppRoutes />
-      </AuthProvider>
-    </TemaProvider>
+      </TemaProvider>
+    </AuthProvider>
   );
 }

@@ -1,8 +1,30 @@
+export type EstiloSuperficie = 'Glass' | 'Solido';
+export type ModoTemaConfig = 'Escuro' | 'Claro';
+export type ModoTemaAtivo = 'dark' | 'light';
+
+export interface PaletaTema {
+  corBase60: string;
+  corSecundaria30: string;
+  corDestaque10: string;
+}
+
+export interface PreviewTema extends Partial<PaletaTema> {
+  estiloSuperficie?: EstiloSuperficie;
+  exibirSobreposicaoImagens?: boolean;
+  exibirArteBarbeiro?: boolean;
+}
+
 export interface ConfiguracaoPublica {
   nome: string;
   logoUrl: string | null;
-  corPrimaria: string;
-  corSecundaria: string;
+  corBase60: string;
+  corSecundaria30: string;
+  corDestaque10: string;
+  estiloSuperficie: EstiloSuperficie;
+  temaInicial: ModoTemaConfig;
+  aplicarTemaAosClientes: boolean;
+  exibirSobreposicaoImagens: boolean;
+  exibirArteBarbeiro: boolean;
   endereco: string | null;
   telefoneContato: string | null;
   taxaAgendamentoAtiva: boolean;
@@ -14,11 +36,23 @@ export interface ConfiguracaoPublica {
   fusoHorario: string;
 }
 
+export const PALETA_KORT_CLASSICO: PaletaTema = {
+  corBase60: '#161a1d',
+  corSecundaria30: '#d3d3d3',
+  corDestaque10: '#660708',
+};
+
 export const CONFIGURACAO_PADRAO: ConfiguracaoPublica = {
   nome: 'Kort Barbearia',
   logoUrl: null,
-  corPrimaria: '#111827',
-  corSecundaria: '#D97706',
+  corBase60: PALETA_KORT_CLASSICO.corBase60,
+  corSecundaria30: PALETA_KORT_CLASSICO.corSecundaria30,
+  corDestaque10: PALETA_KORT_CLASSICO.corDestaque10,
+  estiloSuperficie: 'Glass',
+  temaInicial: 'Escuro',
+  aplicarTemaAosClientes: true,
+  exibirSobreposicaoImagens: true,
+  exibirArteBarbeiro: true,
   endereco: null,
   telefoneContato: null,
   taxaAgendamentoAtiva: false,

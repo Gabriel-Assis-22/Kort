@@ -48,45 +48,54 @@ export function RedefinirSenhaPage() {
   return (
     <BaseLayout>
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
-        <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-xs sm:p-8">
+        <div className="kort-card rounded-2xl p-6 sm:p-8">
           {sucesso ? (
             <div className="text-center">
-              <CheckCircle2 className="mx-auto h-11 w-11 text-emerald-600" />
-              <h1 className="text-primaria mt-4 text-xl font-bold">Senha atualizada!</h1>
-              <p className="mt-2 text-sm text-neutral-600">{sucesso}</p>
+              <CheckCircle2 className="mx-auto h-11 w-11 text-emerald-500" />
+              <h1 className="font-display mt-4 text-xl font-bold uppercase" style={{ color: 'var(--cor-texto)' }}>
+                Senha atualizada!
+              </h1>
+              <p className="mt-2 text-sm" style={{ color: 'var(--cor-texto-suave)' }}>
+                {sucesso}
+              </p>
               <Link
                 to="/login"
-                className="bg-primaria mt-6 inline-flex w-full items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-95"
+                className="kort-btn-destaque mt-6 inline-flex w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold"
               >
                 Ir para o login
               </Link>
             </div>
           ) : (
             <>
-              <div className="bg-secundaria/15 text-secundaria mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl">
+              <div
+                className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl"
+                style={{ backgroundColor: 'var(--cor-destaque-suave)', color: 'var(--cor-destaque-legivel)' }}
+              >
                 <LockKeyhole className="h-6 w-6" />
               </div>
 
-              <h1 className="text-primaria text-2xl font-bold tracking-tight">Nova senha</h1>
-              <p className="mt-1 text-sm text-neutral-600">
+              <h1 className="font-display text-2xl font-bold uppercase" style={{ color: 'var(--cor-texto)' }}>
+                Nova senha
+              </h1>
+              <p className="mt-1 text-sm" style={{ color: 'var(--cor-texto-suave)' }}>
                 Defina uma nova senha para sua conta. Todas as sessões anteriores serão encerradas.
               </p>
 
               {!token && (
-                <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800">
+                <div className="mt-4 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 text-sm text-amber-400">
                   Token ausente na URL. Solicite um novo link de recuperação.
                 </div>
               )}
 
               {erro && (
-                <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+                <div className="mt-4 rounded-lg border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-400">
                   {erro}
                 </div>
               )}
 
               <form onSubmit={aoEnviar} className="mt-5 space-y-4">
                 <div>
-                  <label htmlFor="novaSenha" className="mb-1 block text-sm font-medium text-neutral-700">
+                  <label htmlFor="novaSenha" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--cor-texto-suave)' }}>
                     Nova senha
                   </label>
                   <input
@@ -98,12 +107,12 @@ export function RedefinirSenhaPage() {
                     value={novaSenha}
                     onChange={(e) => setNovaSenha(e.target.value)}
                     placeholder="Mínimo de 6 caracteres"
-                    className="w-full rounded-lg border border-neutral-300 px-3.5 py-2.5 text-sm outline-none focus:border-neutral-900"
+                    className="kort-input"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="confirmarSenha" className="mb-1 block text-sm font-medium text-neutral-700">
+                  <label htmlFor="confirmarSenha" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--cor-texto-suave)' }}>
                     Confirmar nova senha
                   </label>
                   <input
@@ -115,14 +124,14 @@ export function RedefinirSenhaPage() {
                     value={confirmarSenha}
                     onChange={(e) => setConfirmarSenha(e.target.value)}
                     placeholder="Repita a nova senha"
-                    className="w-full rounded-lg border border-neutral-300 px-3.5 py-2.5 text-sm outline-none focus:border-neutral-900"
+                    className="kort-input"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={enviando || !token}
-                  className="bg-primaria w-full cursor-pointer rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-95 disabled:opacity-60"
+                  className="kort-btn-destaque w-full cursor-pointer rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
                 >
                   {enviando ? 'Salvando...' : 'Redefinir senha'}
                 </button>

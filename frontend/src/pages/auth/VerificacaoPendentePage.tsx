@@ -58,21 +58,26 @@ export function VerificacaoPendentePage() {
   return (
     <BaseLayout>
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
-        <div className="rounded-2xl border border-neutral-200 bg-white p-6 shadow-xs sm:p-8">
-          <div className="bg-secundaria/15 text-secundaria mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl">
+        <div className="kort-card rounded-2xl p-6 sm:p-8">
+          <div
+            className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl"
+            style={{ backgroundColor: 'var(--cor-destaque-suave)', color: 'var(--cor-destaque-legivel)' }}
+          >
             <MailCheck className="h-6 w-6" />
           </div>
 
-          <h1 className="text-primaria text-2xl font-bold tracking-tight">Confirme seu e-mail</h1>
-          <p className="mt-2 text-sm leading-relaxed text-neutral-600">
+          <h1 className="font-display text-2xl font-bold uppercase" style={{ color: 'var(--cor-texto)' }}>
+            Confirme seu e-mail
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--cor-texto-suave)' }}>
             Enviamos um link de confirmação para{' '}
-            <strong className="text-neutral-900">{usuario?.email ?? 'seu e-mail cadastrado'}</strong>. Você só
+            <strong style={{ color: 'var(--cor-texto)' }}>{usuario?.email ?? 'seu e-mail cadastrado'}</strong>. Você só
             poderá agendar horários após confirmar o endereço.
           </p>
 
           {!usuario && (
             <div className="mt-4">
-              <label htmlFor="emailManual" className="mb-1 block text-sm font-medium text-neutral-700">
+              <label htmlFor="emailManual" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--cor-texto-suave)' }}>
                 E-mail cadastrado
               </label>
               <input
@@ -81,19 +86,19 @@ export function VerificacaoPendentePage() {
                 value={emailManual}
                 onChange={(e) => setEmailManual(e.target.value)}
                 placeholder="voce@exemplo.com"
-                className="w-full rounded-lg border border-neutral-300 px-3.5 py-2.5 text-sm outline-none focus:border-neutral-900"
+                className="kort-input"
               />
             </div>
           )}
 
           {sucesso && (
-            <div className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
+            <div className="mt-4 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-400">
               {sucesso}
             </div>
           )}
 
           {erro && (
-            <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
+            <div className="mt-4 rounded-lg border border-red-500/35 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-400">
               {erro}
             </div>
           )}
@@ -104,7 +109,7 @@ export function VerificacaoPendentePage() {
                 type="button"
                 onClick={() => void aoAtualizarStatus()}
                 disabled={verificando}
-                className="bg-primaria flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-95 disabled:opacity-60"
+                className="kort-btn-destaque flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
               >
                 <RefreshCw className={`h-4 w-4 ${verificando ? 'animate-spin' : ''}`} />
                 {verificando ? 'Verificando...' : 'Já confirmei meu e-mail'}
@@ -115,7 +120,7 @@ export function VerificacaoPendentePage() {
               type="button"
               onClick={() => void aoReenviar()}
               disabled={reenviando}
-              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-50 disabled:opacity-60"
+              className="kort-btn-contorno flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-60"
             >
               <Send className="h-4 w-4" />
               {reenviando ? 'Reenviando...' : 'Reenviar e-mail de verificação'}

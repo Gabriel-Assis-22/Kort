@@ -43,23 +43,31 @@ export function VerificarEmailPage() {
   return (
     <BaseLayout>
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
-        <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-center shadow-xs sm:p-8">
+        <div className="kort-card rounded-2xl p-6 text-center sm:p-8">
           {estado === 'carregando' && (
             <>
-              <Loader2 className="text-secundaria mx-auto h-10 w-10 animate-spin" />
-              <h1 className="text-primaria mt-4 text-xl font-bold">Confirmando e-mail</h1>
-              <p className="mt-2 text-sm text-neutral-600">{mensagem}</p>
+              <Loader2 className="mx-auto h-10 w-10 animate-spin" style={{ color: 'var(--cor-destaque-legivel)' }} />
+              <h1 className="font-display mt-4 text-xl font-bold uppercase" style={{ color: 'var(--cor-texto)' }}>
+                Confirmando e-mail
+              </h1>
+              <p className="mt-2 text-sm" style={{ color: 'var(--cor-texto-suave)' }}>
+                {mensagem}
+              </p>
             </>
           )}
 
           {estado === 'sucesso' && (
             <>
-              <CheckCircle2 className="mx-auto h-11 w-11 text-emerald-600" />
-              <h1 className="text-primaria mt-4 text-xl font-bold">E-mail confirmado!</h1>
-              <p className="mt-2 text-sm text-neutral-600">{mensagem}</p>
+              <CheckCircle2 className="mx-auto h-11 w-11 text-emerald-500" />
+              <h1 className="font-display mt-4 text-xl font-bold uppercase" style={{ color: 'var(--cor-texto)' }}>
+                E-mail confirmado!
+              </h1>
+              <p className="mt-2 text-sm" style={{ color: 'var(--cor-texto-suave)' }}>
+                {mensagem}
+              </p>
               <Link
                 to={usuario ? '/minha-conta' : '/login'}
-                className="bg-primaria mt-6 inline-flex w-full items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-95"
+                className="kort-btn-destaque mt-6 inline-flex w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold"
               >
                 {usuario ? 'Ir para minha conta' : 'Fazer login'}
               </Link>
@@ -68,12 +76,16 @@ export function VerificarEmailPage() {
 
           {estado === 'erro' && (
             <>
-              <XCircle className="mx-auto h-11 w-11 text-red-600" />
-              <h1 className="text-primaria mt-4 text-xl font-bold">Não foi possível confirmar</h1>
-              <p className="mt-2 text-sm text-neutral-600">{mensagem}</p>
+              <XCircle className="mx-auto h-11 w-11 text-red-500" />
+              <h1 className="font-display mt-4 text-xl font-bold uppercase" style={{ color: 'var(--cor-texto)' }}>
+                Não foi possível confirmar
+              </h1>
+              <p className="mt-2 text-sm" style={{ color: 'var(--cor-texto-suave)' }}>
+                {mensagem}
+              </p>
               <Link
                 to="/verificacao-pendente"
-                className="bg-primaria mt-6 inline-flex w-full items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-95"
+                className="kort-btn-destaque mt-6 inline-flex w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold"
               >
                 Solicitar novo link
               </Link>

@@ -1,11 +1,232 @@
 @import "tailwindcss";
 
 :root {
-  --cor-primaria: #111827;
-  --cor-secundaria: #d97706;
+  --cor-base-60: #161a1d;
+  --cor-secundaria-30: #d3d3d3;
+  --cor-destaque-10: #660708;
+
+  --cor-fundo: #161a1d;
+  --cor-fundo-alt: #101316;
+  --cor-superficie: rgba(31, 36, 41, 0.62);
+  --cor-superficie-solida: #1f2429;
+  --cor-superficie-2: rgba(39, 45, 51, 0.56);
+  --cor-header: rgba(22, 26, 29, 0.78);
+  --cor-borda: rgba(211, 211, 211, 0.16);
+  --cor-borda-forte: rgba(211, 211, 211, 0.3);
+  --cor-brilho-topo: rgba(255, 255, 255, 0.07);
+  --cor-sombra: rgba(0, 0, 0, 0.42);
+
+  --cor-texto: #e9ebed;
+  --cor-texto-suave: #a6adb4;
+
+  --cor-destaque: #660708;
+  --cor-destaque-hover: #820a0b;
+  --cor-destaque-ativo: #4d0506;
+  --cor-destaque-texto: #f8f9fa;
+  --cor-destaque-legivel: #e05355;
+  --cor-destaque-suave: rgba(102, 7, 8, 0.28);
+  --cor-destaque-glow: rgba(102, 7, 8, 0.34);
+  --cor-secundaria-glow: rgba(211, 211, 211, 0.09);
+
+  --cor-arte-tinta: #d3d3d3;
+  --cor-arte-secundaria: #8d949c;
+  --cor-arte-destaque: #b01e20;
+  --cor-arte-fundo-sombra: rgba(0, 0, 0, 0.55);
+
+  --cor-overlay-base: rgba(22, 26, 29, 0.86);
+  --cor-overlay-meio: rgba(22, 26, 29, 0.35);
+  --cor-overlay-destaque: rgba(102, 7, 8, 0.32);
+
+  --cor-primaria: #660708;
+  --cor-secundaria: #e05355;
+
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Oswald', 'Plus Jakarta Sans', system-ui, sans-serif;
 }
 
 @theme inline {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+  --color-base: var(--cor-base-60);
+  --color-estrutura: var(--cor-secundaria-30);
+  --color-destaque: var(--cor-destaque);
+  --color-destaque-legivel: var(--cor-destaque-legivel);
   --color-primaria: var(--cor-primaria);
   --color-secundaria: var(--cor-secundaria);
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  background-color: var(--cor-fundo);
+  color: var(--cor-texto);
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Fundo ambiente sutil para valorizar o modo Glass sem perder sobriedade */
+.kort-fundo-pagina {
+  position: relative;
+  background-color: var(--cor-fundo);
+  color: var(--cor-texto);
+  overflow-x: clip;
+}
+
+.kort-fundo-pagina::before,
+.kort-fundo-pagina::after {
+  content: '';
+  position: fixed;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 9999px;
+  filter: blur(110px);
+  transition: background-color 280ms ease, opacity 280ms ease;
+}
+
+.kort-fundo-pagina::before {
+  top: -140px;
+  right: -100px;
+  width: 460px;
+  height: 460px;
+  background: var(--cor-destaque-glow);
+}
+
+.kort-fundo-pagina::after {
+  bottom: -180px;
+  left: -120px;
+  width: 520px;
+  height: 520px;
+  background: var(--cor-secundaria-glow);
+}
+
+[data-surface='solid'] .kort-fundo-pagina::before,
+[data-surface='solid'] .kort-fundo-pagina::after {
+  opacity: 0.25;
+}
+
+/* Superfícies adaptáveis (Glass vs. Sólido) */
+.kort-header {
+  background-color: var(--cor-header);
+  border-bottom: 1px solid var(--cor-borda);
+  transition: background-color 220ms ease, border-color 220ms ease;
+}
+
+.kort-card {
+  background-color: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  box-shadow: 0 18px 42px -24px var(--cor-sombra), inset 0 1px 0 var(--cor-brilho-topo);
+  transition: background-color 220ms ease, border-color 220ms ease, box-shadow 220ms ease, transform 200ms ease;
+}
+
+.kort-card-suave {
+  background-color: var(--cor-superficie-2);
+  border: 1px solid var(--cor-borda);
+  transition: background-color 220ms ease, border-color 220ms ease;
+}
+
+[data-surface='glass'] .kort-header {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+[data-surface='glass'] .kort-card {
+  backdrop-filter: blur(18px) saturate(125%);
+  -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+
+[data-surface='glass'] .kort-card-suave {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* Botões e controles */
+.kort-btn-destaque {
+  background-color: var(--cor-destaque);
+  color: var(--cor-destaque-texto);
+  border: 1px solid transparent;
+  box-shadow: 0 10px 24px -12px var(--cor-destaque-glow);
+  transition: background-color 160ms ease, transform 120ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+
+.kort-btn-destaque:hover:not(:disabled) {
+  background-color: var(--cor-destaque-hover);
+}
+
+.kort-btn-destaque:active:not(:disabled) {
+  background-color: var(--cor-destaque-ativo);
+  transform: translateY(1px);
+}
+
+.kort-btn-contorno {
+  background-color: transparent;
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda-forte);
+  transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
+}
+
+.kort-btn-contorno:hover:not(:disabled) {
+  background-color: var(--cor-superficie-2);
+  border-color: var(--cor-destaque-legivel);
+}
+
+.kort-btn-contorno:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.kort-input {
+  width: 100%;
+  background-color: var(--cor-superficie-2);
+  color: var(--cor-texto);
+  border: 1px solid var(--cor-borda-forte);
+  border-radius: 0.625rem;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.kort-input::placeholder {
+  color: var(--cor-texto-suave);
+  opacity: 0.72;
+}
+
+.kort-input:focus {
+  border-color: var(--cor-destaque-legivel);
+  box-shadow: 0 0 0 3px var(--cor-destaque-suave);
+}
+
+/* Microanimação final de corte da tesoura modular */
+@keyframes kort-corte-brilho {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+.kort-brilho-corte-ativo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kort-corte-brilho 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

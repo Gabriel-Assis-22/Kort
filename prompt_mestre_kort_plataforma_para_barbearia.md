@@ -370,3 +370,39 @@ Os itens abaixo **não** fazem parte desta entrega inicial e podem ser planejado
 * Cadastro de despesas operacionais.
 * Estorno automático de Pix (exige integração com PSP/Pix dinâmico).
 * Operação multi-barbeiro / multi-tenant (além da replicabilidade via banco white-label já prevista).
+
+## 9. Design System, Temas Dinâmicos (60-30-10) e Artes Interativas Nativas
+
+### 9.1. Sistema de Temas e Personalização (Regra 60-30-10)
+* **Base técnica:** CSS Variables (`:root`) + atributos `data-theme="dark|light"` e `data-surface="glass|solid"` integrados ao Tailwind CSS v4, com troca instantânea sem recarregar a página.
+* **Paleta Padrão Inicial (*Kort Clássico* / Seed):**
+  * **60% (`CorBase60` — Dominante / Base):** `#161a1d`
+  * **30% (`CorSecundaria30` — Secundária / Estrutura):** `#d3d3d3`
+  * **10% (`CorDestaque10` — Destaque / Ação):** `#660708`
+* **Editor de Cores no Painel do Barbeiro:** *color picker* + campo hexadecimal para as 3 cores, *presets* prontos (incluindo *Kort Clássico*), **preview em tempo real** antes de salvar e botão para restaurar o padrão.
+* **Contraste e Derivações Automáticas:** utilitário dedicado (conversão Hex/RGB/HSL + luminância) que calcula automaticamente:
+  * Cor de texto com contraste legível sobre botões, badges e cards.
+  * Tons de `hover`, `active`, bordas sutis, superfícies elevadas e versão mais luminosa de `CorDestaque10` para links, ícones pequenos e foco de input quando usada sobre fundo escuro.
+  * Rebalanceamento inteligente das camadas de 60% e 30% ao alternar entre **Modo Escuro** e **Modo Claro**, preservando a identidade da paleta.
+* **Estilo de Superfície:** alternância entre **Glass** (cards translúcidos derivados das cores 60%/30% com `backdrop-filter: blur()` e bordas semitransparentes) e **Sólido** (superfícies opacas de alto contraste).
+* **Escopo e Controle:**
+  * **Barbeiro:** edita as 3 cores, escolhe `EstiloSuperficie`, define `TemaInicial` (`Escuro`/`Claro`) e controla via flag (`AplicarTemaAosClientes`) se a personalização vale apenas para o Painel do Barbeiro ou globalmente para os clientes.
+  * **Cliente:** herda a paleta e superfície do barbeiro quando `AplicarTemaAosClientes = true` (ou usa *Kort Clássico* quando `false`), controlando **apenas** a alternância Claro/Escuro salva em `localStorage`.
+
+### 9.2. Persistência em `BarbeariaConfig` (Evolução)
+* Substituir `CorPrimaria` e `CorSecundaria` por `CorBase60`, `CorSecundaria30` e `CorDestaque10`.
+* Adicionar: `EstiloSuperficie` (`Glass`/`Solido`, padrão `Glass`), `TemaInicial` (`Escuro`/`Claro`, padrão `Escuro`), `AplicarTemaAosClientes` (`bool`, padrão `true`), `ExibirSobreposicaoImagens` (`bool`, padrão `true`) e `ExibirArteBarbeiro` (`bool`, padrão `true`).
+
+### 9.3. Artes Interativas Nativas e Identidade Visual
+* **Armazenamento local:** todas as artes ficam em `frontend/src/components/artes/` e `frontend/src/assets/artes/`, sem dependência de links externos.
+* **Unidade estética:** traços marcantes em estilo *bold ink* (inspirados na ilustração *Johnnie Walker* do barbeiro) e geometria limpa.
+* **Ilustração do Barbeiro (assinatura oficial):**
+  * Asset nativo derivado da ilustração original enviada no chat (barbeiro de chapéu bucket, óculos, barba, corrente e braços cruzados em traço *bold ink*), tratado com **fundo transparente em máscara alfa** e renderizado via CSS `mask-image` (preservando 100% da fidelidade dos traços originais).
+  * A cor da tinta reage automaticamente à paleta 60-30-10 e ao modo Claro/Escuro (sem fundo branco), com animação suave de entrada/rolagem e exibição opcional via `ExibirArteBarbeiro` (mantendo a replicabilidade *white-label*).
+* **Foto real em destaque (`barbeiro-trabalho.jpg`):** fotografia do barbeiro apresentando trabalho *freestyle* (leão e cruz), com recorte editorial justo (`477×392`) e integrada na vitrine via `ImagemComSobreposicao` (também controlada por `ExibirArteBarbeiro`).
+* **SVG Inline Modularizado (`<g>` nomeados, sincronizados com CSS Variables):**
+  * **Tesoura Modular (`TesouraProgresso`):** orientação a etapas (`etapa / totalEtapas`) com fechamento/corte na conclusão do agendamento/atendimento.
+  * **Chapéu Bucket Liso (`ChapeuBucket`):** copa, costura/faixa, aba e sombra interna modulares para composição na vitrine, autenticação e rodapé.
+  * **Elementos *scroll-driven*:** navalha articulada, pente de barbearia, listras geométricas e emblema decomposto (via `IntersectionObserver` + `requestAnimationFrame`, animando apenas `transform` e `opacity`).
+* **Sobreposições Temáticas em Imagens (`ImagemComSobreposicao`):** gradientes direcionais, vinhetas sutis, bordas e `mix-blend-mode` opcional sobre banners e fotos de serviços usando as cores 60-30-10.
+* **Acessibilidade:** respeitar `prefers-reduced-motion: reduce`.

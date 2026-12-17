@@ -6,8 +6,14 @@ public class BarbeariaConfig : EntidadeBase
 {
     public string Nome { get; set; } = "Kort Barbearia";
     public string? LogoUrl { get; set; }
-    public string CorPrimaria { get; set; } = "#111827";
-    public string CorSecundaria { get; set; } = "#D97706";
+    public string CorBase60 { get; set; } = "#161a1d";
+    public string CorSecundaria30 { get; set; } = "#d3d3d3";
+    public string CorDestaque10 { get; set; } = "#660708";
+    public EstiloSuperficie EstiloSuperficie { get; set; } = EstiloSuperficie.Glass;
+    public ModoTema TemaInicial { get; set; } = ModoTema.Escuro;
+    public bool AplicarTemaAosClientes { get; set; } = true;
+    public bool ExibirSobreposicaoImagens { get; set; } = true;
+    public bool ExibirArteBarbeiro { get; set; } = true;
     public string? Endereco { get; set; }
     public string? TelefoneContato { get; set; }
 

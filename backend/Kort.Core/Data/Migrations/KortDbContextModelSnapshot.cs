@@ -171,6 +171,9 @@ namespace Kort.Core.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("AplicarTemaAosClientes")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("AtualizadoEm")
                         .HasColumnType("timestamp with time zone");
 
@@ -178,12 +181,17 @@ namespace Kort.Core.Data.Migrations
                         .HasMaxLength(140)
                         .HasColumnType("character varying(140)");
 
-                    b.Property<string>("CorPrimaria")
+                    b.Property<string>("CorBase60")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<string>("CorSecundaria")
+                    b.Property<string>("CorDestaque10")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("CorSecundaria30")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
@@ -200,6 +208,17 @@ namespace Kort.Core.Data.Migrations
                     b.Property<string>("Endereco")
                         .HasMaxLength(300)
                         .HasColumnType("character varying(300)");
+
+                    b.Property<string>("EstiloSuperficie")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<bool>("ExibirArteBarbeiro")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("ExibirSobreposicaoImagens")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("FusoHorario")
                         .IsRequired()
@@ -250,6 +269,11 @@ namespace Kort.Core.Data.Migrations
                     b.Property<string>("TelefoneContato")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<string>("TemaInicial")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<int>("TvOverlayDuracaoSegundos")
                         .HasColumnType("integer");

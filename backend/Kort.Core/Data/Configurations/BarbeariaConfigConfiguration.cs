@@ -13,8 +13,11 @@ public class BarbeariaConfigConfiguration : IEntityTypeConfiguration<BarbeariaCo
 
         builder.Property(x => x.Nome).IsRequired().HasMaxLength(120);
         builder.Property(x => x.LogoUrl).HasMaxLength(500);
-        builder.Property(x => x.CorPrimaria).IsRequired().HasMaxLength(20);
-        builder.Property(x => x.CorSecundaria).IsRequired().HasMaxLength(20);
+        builder.Property(x => x.CorBase60).IsRequired().HasMaxLength(20);
+        builder.Property(x => x.CorSecundaria30).IsRequired().HasMaxLength(20);
+        builder.Property(x => x.CorDestaque10).IsRequired().HasMaxLength(20);
+        builder.Property(x => x.EstiloSuperficie).HasConversion<string>().HasMaxLength(20).IsRequired();
+        builder.Property(x => x.TemaInicial).HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(x => x.Endereco).HasMaxLength(300);
         builder.Property(x => x.TelefoneContato).HasMaxLength(30);
 

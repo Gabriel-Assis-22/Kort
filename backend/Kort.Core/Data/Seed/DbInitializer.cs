@@ -34,8 +34,14 @@ public static class DbInitializer
         var config = new BarbeariaConfig
         {
             Nome = "Kort Barbearia",
-            CorPrimaria = "#111827",
-            CorSecundaria = "#D97706",
+            CorBase60 = "#161a1d",
+            CorSecundaria30 = "#d3d3d3",
+            CorDestaque10 = "#660708",
+            EstiloSuperficie = EstiloSuperficie.Glass,
+            TemaInicial = ModoTema.Escuro,
+            AplicarTemaAosClientes = true,
+            ExibirSobreposicaoImagens = true,
+            ExibirArteBarbeiro = true,
             TaxaAgendamentoAtiva = false,
             TaxaTipo = TipoTaxa.Fixo,
             TaxaValor = 0m,

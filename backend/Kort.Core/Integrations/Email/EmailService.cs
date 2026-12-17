@@ -194,8 +194,8 @@ public class EmailService : IEmailService
         var config = await _configuracaoRepository.ObterAsync();
         return (
             string.IsNullOrWhiteSpace(config?.Nome) ? "Kort Barbearia" : config.Nome,
-            string.IsNullOrWhiteSpace(config?.CorPrimaria) ? "#111827" : config.CorPrimaria,
-            string.IsNullOrWhiteSpace(config?.CorSecundaria) ? "#D97706" : config.CorSecundaria
+            string.IsNullOrWhiteSpace(config?.CorBase60) ? "#161a1d" : config.CorBase60,
+            string.IsNullOrWhiteSpace(config?.CorDestaque10) ? "#660708" : config.CorDestaque10
         );
     }
 }

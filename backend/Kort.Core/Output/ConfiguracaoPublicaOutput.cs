@@ -4,8 +4,14 @@ public class ConfiguracaoPublicaOutput
 {
     public string Nome { get; set; } = string.Empty;
     public string? LogoUrl { get; set; }
-    public string CorPrimaria { get; set; } = string.Empty;
-    public string CorSecundaria { get; set; } = string.Empty;
+    public string CorBase60 { get; set; } = string.Empty;
+    public string CorSecundaria30 { get; set; } = string.Empty;
+    public string CorDestaque10 { get; set; } = string.Empty;
+    public string EstiloSuperficie { get; set; } = string.Empty;
+    public string TemaInicial { get; set; } = string.Empty;
+    public bool AplicarTemaAosClientes { get; set; }
+    public bool ExibirSobreposicaoImagens { get; set; }
+    public bool ExibirArteBarbeiro { get; set; }
     public string? Endereco { get; set; }
     public string? TelefoneContato { get; set; }
     public bool TaxaAgendamentoAtiva { get; set; }

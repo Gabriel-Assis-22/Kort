@@ -19,7 +19,10 @@ export function RotaProtegida({
 
   if (carregando) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-neutral-50 text-sm text-neutral-500">
+      <div
+        className="flex min-h-screen items-center justify-center text-sm"
+        style={{ backgroundColor: 'var(--cor-fundo)', color: 'var(--cor-texto-suave)' }}
+      >
         Verificando sessão...
       </div>
     );
