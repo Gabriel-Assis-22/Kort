@@ -2,7 +2,7 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: kort-postgres
-    restart: unless-stopped
+    restart: "no"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-kort}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kort123}
@@ -21,7 +21,7 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     container_name: kort-mailpit
-    restart: unless-stopped
+    restart: "no"
     ports:
       - "1025:1025" # SMTP local
       - "8025:8025" # Interface web (http://localhost:8025)

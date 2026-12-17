@@ -8,6 +8,7 @@ public static class EnvFileLoader
         var caminhos = new[]
         {
             Path.Combine(diretorioAtual, ".env"),
+            Path.Combine(diretorioAtual, "backend", ".env"),
             Path.GetFullPath(Path.Combine(diretorioAtual, "..", ".env"))
         };
 
