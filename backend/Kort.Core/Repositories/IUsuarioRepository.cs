@@ -8,6 +8,7 @@ public interface IUsuarioRepository
     Task<Usuario?> ObterPorEmailAsync(string emailNormalizado);
     Task<Usuario?> ObterPorTokenVerificacaoAsync(string tokenHash);
     Task<Usuario?> ObterPorTokenRecuperacaoAsync(string tokenHash);
+    Task<List<Usuario>> ObterBarbeirosAsync();
     Task<bool> EmailExisteAsync(string emailNormalizado);
     Task<Usuario> AdicionarAsync(Usuario usuario);
     Task AtualizarAsync(Usuario usuario);

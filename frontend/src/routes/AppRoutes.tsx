@@ -17,6 +17,7 @@ import { StoriesPage } from '../pages/barbeiro/StoriesPage';
 import { AgendarPage } from '../pages/cliente/AgendarPage';
 import { AreaClientePage } from '../pages/cliente/AreaClientePage';
 import { HomePage } from '../pages/HomePage';
+import { TvPage } from '../pages/tv/TvPage';
 import { RotaProtegida } from './RotaProtegida';
 
 export function AppRoutes() {
@@ -30,6 +31,7 @@ export function AppRoutes() {
         <Route path="/verificar-email" element={<VerificarEmailPage />} />
         <Route path="/esqueci-senha" element={<EsqueciSenhaPage />} />
         <Route path="/redefinir-senha" element={<RedefinirSenhaPage />} />
+        <Route path="/tv" element={<TvPage />} />
 
         <Route
           path="/minha-conta"

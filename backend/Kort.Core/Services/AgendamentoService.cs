@@ -26,6 +26,7 @@ public interface IAgendamentoService
     Task<ResultadoCancelamentoOutput> CancelarPeloClienteAsync(int id, int clienteId, CancellationToken cancellationToken = default);
     Task<AgendamentoOutput> AtualizarObservacaoAsync(int id, int clienteId, string? observacao);
     Task<int> ExpirarReservasVencidasAsync(CancellationToken cancellationToken = default);
+    Task<(int PreEnviadas, int PosEnviadas)> ProcessarNotificacoesAgendaAsync(CancellationToken cancellationToken = default);
 }
 
 public class AgendamentoService : IAgendamentoService
@@ -33,15 +34,18 @@ public class AgendamentoService : IAgendamentoService
     private readonly IAgendamentoRepository _repository;
     private readonly IConfiguracaoRepository _configuracaoRepository;
     private readonly IUsuarioRepository _usuarioRepository;
+    private readonly ITvService _tvService;
 
     public AgendamentoService(
         IAgendamentoRepository repository,
         IConfiguracaoRepository configuracaoRepository,
-        IUsuarioRepository usuarioRepository)
+        IUsuarioRepository usuarioRepository,
+        ITvService tvService)
     {
         _repository = repository;
         _configuracaoRepository = configuracaoRepository;
         _usuarioRepository = usuarioRepository;
+        _tvService = tvService;
     }
 
     public async Task<DisponibilidadeOutput> ObterHorariosDisponiveisAsync(DateOnly data, IEnumerable<int> servicoIds)
@@ -241,7 +245,22 @@ public class AgendamentoService : IAgendamentoService
         var criado = await _repository.ObterPorIdAsync(idCriado)
             ?? throw new NaoEncontradoException("Agendamento criado não encontrado.");
 
-        return criado.ParaOutput(config.TaxaExpiracaoMinutos);
+        var output = criado.ParaOutput(config.TaxaExpiracaoMinutos);
+        var horaLocal = FusoHorarioHelper.ConverterUtcParaLocal(criado.DataHoraInicio, tz).ToString("dd/MM 'às' HH:mm");
+        var resumoServicos = string.Join(" + ", output.Servicos.Select(s => s.Nome));
+
+        await _tvService.NotificarEventoAsync(new EventoNotificacaoOutput
+        {
+            Tipo = "NovoAgendamento",
+            Titulo = criado.Status == StatusAgendamento.AguardandoTaxa
+                ? "Novo agendamento (aguardando Pix)"
+                : "Novo agendamento confirmado",
+            Mensagem = $"{output.ClienteNome} — {resumoServicos} ({horaLocal}).",
+            UrlDestino = "/admin/agenda",
+            AgendamentoId = criado.Id
+        }, enviarWebPush: true, cancellationToken);
+
+        return output;
     }
 
     public async Task<AgendamentoOutput?> ObterPorIdAsync(int id, int usuarioId, bool ehBarbeiro)
@@ -303,7 +322,17 @@ public class AgendamentoService : IAgendamentoService
             return item;
         }, cancellationToken);
 
-        return agendamento.ParaOutput(config.TaxaExpiracaoMinutos);
+        var output = agendamento.ParaOutput(config.TaxaExpiracaoMinutos);
+        await _tvService.NotificarEventoAsync(new EventoNotificacaoOutput
+        {
+            Tipo = "TaxaConfirmada",
+            Titulo = "Taxa Pix confirmada",
+            Mensagem = $"Horário de {output.ClienteNome} confirmado na agenda.",
+            UrlDestino = "/admin/agenda",
+            AgendamentoId = output.Id
+        }, enviarWebPush: false, cancellationToken);
+
+        return output;
     }
 
     public async Task<AgendamentoOutput> RecusarTaxaAsync(int id, CancellationToken cancellationToken = default)
@@ -326,7 +355,17 @@ public class AgendamentoService : IAgendamentoService
             return item;
         }, cancellationToken);
 
-        return agendamento.ParaOutput(config.TaxaExpiracaoMinutos);
+        var output = agendamento.ParaOutput(config.TaxaExpiracaoMinutos);
+        await _tvService.NotificarEventoAsync(new EventoNotificacaoOutput
+        {
+            Tipo = "Cancelamento",
+            Titulo = "Reserva recusada",
+            Mensagem = $"Reserva de {output.ClienteNome} foi cancelada e o horário liberado.",
+            UrlDestino = "/admin/agenda",
+            AgendamentoId = output.Id
+        }, enviarWebPush: false, cancellationToken);
+
+        return output;
     }
 
     public async Task<AgendamentoOutput> AtualizarStatusAsync(
@@ -377,7 +416,18 @@ public class AgendamentoService : IAgendamentoService
             return item;
         }, cancellationToken);
 
-        return agendamento.ParaOutput(config.TaxaExpiracaoMinutos);
+        var output = agendamento.ParaOutput(config.TaxaExpiracaoMinutos);
+        await _tvService.NotificarEventoAsync(new EventoNotificacaoOutput
+        {
+            Tipo = novoStatus == StatusAgendamento.Cancelado ? "Cancelamento" : "AtualizacaoAgenda",
+            Titulo = novoStatus == StatusAgendamento.Cancelado ? "Agendamento cancelado" : "Agenda atualizada",
+            Mensagem = $"{output.ClienteNome} — status: {novoStatus}.",
+            UrlDestino = "/admin/agenda",
+            ExibirOverlayTv = novoStatus == StatusAgendamento.Cancelado,
+            AgendamentoId = output.Id
+        }, enviarWebPush: false, cancellationToken);
+
+        return output;
     }
 
     public async Task<ResultadoCancelamentoOutput> CancelarPeloClienteAsync(
@@ -386,11 +436,17 @@ public class AgendamentoService : IAgendamentoService
         CancellationToken cancellationToken = default)
     {
         var config = await ObterConfiguracaoObrigatoriaAsync();
+        var tz = FusoHorarioHelper.ObterTimeZone(config.FusoHorario);
+        var clienteNome = "Cliente";
+        var horaLocal = string.Empty;
 
-        return await _repository.ExecutarComLockAgendaAsync(async () =>
+        var resultado = await _repository.ExecutarComLockAgendaAsync(async () =>
         {
             var item = await _repository.ObterPorIdAsync(id)
                 ?? throw new NaoEncontradoException("Agendamento não encontrado.");
+
+            clienteNome = item.Cliente?.Nome ?? "Cliente";
+            horaLocal = FusoHorarioHelper.ConverterUtcParaLocal(item.DataHoraInicio, tz).ToString("dd/MM 'às' HH:mm");
 
             if (item.ClienteId != clienteId)
                 throw new AcessoNegadoException("Você não tem permissão para cancelar este agendamento.");
@@ -440,6 +496,17 @@ public class AgendamentoService : IAgendamentoService
                 Mensagem = mensagem
             };
         }, cancellationToken);
+
+        await _tvService.NotificarEventoAsync(new EventoNotificacaoOutput
+        {
+            Tipo = "Cancelamento",
+            Titulo = "Agendamento cancelado pelo cliente",
+            Mensagem = $"{clienteNome} cancelou o horário de {horaLocal}.",
+            UrlDestino = "/admin/agenda",
+            AgendamentoId = resultado.AgendamentoId
+        }, enviarWebPush: true, cancellationToken);
+
+        return resultado;
     }
 
     public async Task<AgendamentoOutput> AtualizarObservacaoAsync(int id, int clienteId, string? observacao)
@@ -457,7 +524,25 @@ public class AgendamentoService : IAgendamentoService
         await _repository.SalvarAsync();
 
         var config = await ObterConfiguracaoObrigatoriaAsync();
-        return item.ParaOutput(config.TaxaExpiracaoMinutos);
+        var output = item.ParaOutput(config.TaxaExpiracaoMinutos);
+
+        if (!string.IsNullOrWhiteSpace(item.ObservacaoCliente))
+        {
+            await _tvService.NotificarEventoAsync(new EventoNotificacaoOutput
+            {
+                Tipo = "Recado",
+                Titulo = $"Recado de {output.ClienteNome}",
+                Mensagem = item.ObservacaoCliente,
+                UrlDestino = "/admin/agenda",
+                AgendamentoId = item.Id
+            }, enviarWebPush: true);
+        }
+        else
+        {
+            await _tvService.NotificarConfiguracaoAtualizadaAsync();
+        }
+
+        return output;
     }
 
     public async Task<int> ExpirarReservasVencidasAsync(CancellationToken cancellationToken = default)
@@ -466,7 +551,7 @@ public class AgendamentoService : IAgendamentoService
         var expiracaoMinutos = config?.TaxaExpiracaoMinutos > 0 ? config.TaxaExpiracaoMinutos : 30;
         var limiteUtc = DateTime.UtcNow.AddMinutes(-expiracaoMinutos);
 
-        return await _repository.ExecutarComLockAgendaAsync(async () =>
+        var expirados = await _repository.ExecutarComLockAgendaAsync(async () =>
         {
             var vencidos = await _repository.ObterAguardandoTaxaVencidosAsync(limiteUtc);
             if (vencidos.Count == 0)
@@ -482,6 +567,79 @@ public class AgendamentoService : IAgendamentoService
             await _repository.SalvarAsync();
             return vencidos.Count;
         }, cancellationToken);
+
+        if (expirados > 0)
+            await _tvService.NotificarConfiguracaoAtualizadaAsync(cancellationToken);
+
+        return expirados;
+    }
+
+    public async Task<(int PreEnviadas, int PosEnviadas)> ProcessarNotificacoesAgendaAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var config = await _configuracaoRepository.ObterAsync();
+        if (config == null)
+            return (0, 0);
+
+        var tz = FusoHorarioHelper.ObterTimeZone(config.FusoHorario);
+        var agoraUtc = DateTime.UtcNow;
+        var eventosPre = new List<EventoNotificacaoOutput>();
+        var eventosPos = new List<EventoNotificacaoOutput>();
+
+        if (config.MinutosAlertaPreAtendimento > 0)
+        {
+            var limitePre = agoraUtc.AddMinutes(config.MinutosAlertaPreAtendimento);
+            var pendentesPre = await _repository.ObterPendentesNotificacaoPreAsync(agoraUtc, limitePre);
+
+            foreach (var ag in pendentesPre)
+            {
+                ag.NotificacaoPreEnviada = true;
+                var hora = FusoHorarioHelper.ConverterUtcParaLocal(ag.DataHoraInicio, tz).ToString("HH:mm");
+                var servicos = string.Join(" + ", ag.Servicos.OrderBy(s => s.Id).Select(s => s.NomeCongelado));
+                eventosPre.Add(new EventoNotificacaoOutput
+                {
+                    Tipo = "PreAtendimento",
+                    Titulo = $"Próximo cliente às {hora}",
+                    Mensagem = $"{ag.Cliente?.Nome ?? "Cliente"} — {servicos}.",
+                    UrlDestino = "/admin/agenda",
+                    AgendamentoId = ag.Id
+                });
+            }
+
+            if (pendentesPre.Count > 0)
+                await _repository.SalvarAsync();
+        }
+
+        var pendentesPos = await _repository.ObterPendentesNotificacaoPosAsync(agoraUtc);
+        foreach (var ag in pendentesPos)
+        {
+            ag.NotificacaoPosEnviada = true;
+            var servicos = string.Join(" + ", ag.Servicos.OrderBy(s => s.Id).Select(s => s.NomeCongelado));
+            var valorTexto = ag.ValorTotalPrevisto.ToString("N2", new System.Globalization.CultureInfo("pt-BR"));
+            eventosPos.Add(new EventoNotificacaoOutput
+            {
+                Tipo = "PosAtendimento",
+                Titulo = "Confirmar pagamento do atendimento",
+                Mensagem = $"O atendimento de {ag.Cliente?.Nome ?? "Cliente"} ({servicos}) no valor de R$ {valorTexto} foi pago? Deseja ajustar?",
+                UrlDestino = $"/admin/agenda?fechar={ag.Id}",
+                AgendamentoId = ag.Id,
+                ClienteNome = ag.Cliente?.Nome ?? "Cliente",
+                ServicosResumo = servicos,
+                ValorPrevisto = ag.ValorTotalPrevisto,
+                ValorTaxaPaga = ag.LancamentoFinanceiro?.ValorTaxaPaga ?? 0m
+            });
+        }
+
+        if (pendentesPos.Count > 0)
+            await _repository.SalvarAsync();
+
+        foreach (var ev in eventosPre)
+            await _tvService.NotificarEventoAsync(ev, enviarWebPush: true, cancellationToken);
+
+        foreach (var ev in eventosPos)
+            await _tvService.NotificarEventoAsync(ev, enviarWebPush: true, cancellationToken);
+
+        return (eventosPre.Count, eventosPos.Count);
     }
 
     private async Task<BarbeariaConfig> ObterConfiguracaoObrigatoriaAsync()

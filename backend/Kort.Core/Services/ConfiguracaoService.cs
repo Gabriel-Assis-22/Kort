@@ -11,10 +11,12 @@ namespace Kort.Core.Services;
 public class ConfiguracaoService : IConfiguracaoService
 {
     private readonly IConfiguracaoRepository _repository;
+    private readonly ITvService _tvService;
 
-    public ConfiguracaoService(IConfiguracaoRepository repository)
+    public ConfiguracaoService(IConfiguracaoRepository repository, ITvService tvService)
     {
         _repository = repository;
+        _tvService = tvService;
     }
 
     public async Task<ConfiguracaoPublicaOutput?> ObterPublicaAsync()
@@ -96,6 +98,7 @@ public class ConfiguracaoService : IConfiguracaoService
         config.TvSomAtivo = input.TvSomAtivo;
 
         await _repository.AtualizarAsync(config);
+        await _tvService.NotificarConfiguracaoAtualizadaAsync();
         return config.ParaAdminOutput();
     }
 
@@ -106,6 +109,7 @@ public class ConfiguracaoService : IConfiguracaoService
 
         config.TvTokenAcesso = TokenGenerator.GerarTokenSeguro(32);
         await _repository.AtualizarAsync(config);
+        await _tvService.NotificarTokenRevogadoAsync();
         return config.TvTokenAcesso;
     }
 }

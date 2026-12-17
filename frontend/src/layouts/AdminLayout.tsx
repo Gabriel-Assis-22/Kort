@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
+import { BotaoWebPush } from '../components/barbeiro/BotaoWebPush';
+import { MonitorTempoRealBarbeiro } from '../components/barbeiro/MonitorTempoRealBarbeiro';
 import { BaseLayout } from './BaseLayout';
 
 interface AdminLayoutProps {
@@ -53,7 +55,10 @@ export function AdminLayout({ titulo, subtitulo, acaoDireita, children }: AdminL
               </p>
             )}
           </div>
-          {acaoDireita && <div className="shrink-0">{acaoDireita}</div>}
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <BotaoWebPush />
+            {acaoDireita}
+          </div>
         </div>
 
         <nav
@@ -85,6 +90,7 @@ export function AdminLayout({ titulo, subtitulo, acaoDireita, children }: AdminL
 
         <div>{children}</div>
       </div>
+      <MonitorTempoRealBarbeiro />
     </BaseLayout>
   );
 }

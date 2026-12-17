@@ -25,13 +25,16 @@ public class FinanceiroService : IFinanceiroService
 {
     private readonly IFinanceiroRepository _repository;
     private readonly IConfiguracaoRepository _configuracaoRepository;
+    private readonly ITvService _tvService;
 
     public FinanceiroService(
         IFinanceiroRepository repository,
-        IConfiguracaoRepository configuracaoRepository)
+        IConfiguracaoRepository configuracaoRepository,
+        ITvService tvService)
     {
         _repository = repository;
         _configuracaoRepository = configuracaoRepository;
+        _tvService = tvService;
     }
 
     public async Task<LancamentoFinanceiroOutput> FecharAtendimentoAsync(int agendamentoId, FecharAtendimentoInput input)
@@ -94,6 +97,7 @@ public class FinanceiroService : IFinanceiroService
             lancamento.Observacao = input.Observacao.Trim();
 
         await _repository.SalvarAsync();
+        await _tvService.NotificarConfiguracaoAtualizadaAsync();
         return lancamento.ParaOutput();
     }
 

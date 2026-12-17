@@ -18,6 +18,8 @@ public interface IAgendamentoRepository
     Task<List<Agendamento>> ObterPorClienteAsync(int clienteId);
     Task<List<Agendamento>> ObterTodosAsync(DateTime? dataInicioUtc, DateTime? dataFimUtc, StatusAgendamento? status);
     Task<List<Agendamento>> ObterAguardandoTaxaVencidosAsync(DateTime limiteCriacaoUtc);
+    Task<List<Agendamento>> ObterPendentesNotificacaoPreAsync(DateTime agoraUtc, DateTime limiteUtc);
+    Task<List<Agendamento>> ObterPendentesNotificacaoPosAsync(DateTime agoraUtc);
     Task AdicionarAsync(Agendamento agendamento);
     Task AdicionarLancamentoAsync(LancamentoFinanceiro lancamento);
     Task SalvarAsync();
@@ -146,6 +148,34 @@ public class AgendamentoRepository : IAgendamentoRepository
         return _context.Agendamentos
             .Include(a => a.LancamentoFinanceiro)
             .Where(a => a.Status == StatusAgendamento.AguardandoTaxa && a.CriadoEm <= limiteCriacaoUtc)
+            .ToListAsync();
+    }
+
+    public Task<List<Agendamento>> ObterPendentesNotificacaoPreAsync(DateTime agoraUtc, DateTime limiteUtc)
+    {
+        return _context.Agendamentos
+            .Include(a => a.Cliente)
+            .Include(a => a.Servicos)
+            .Where(a => a.Status == StatusAgendamento.Confirmado
+                && !a.NotificacaoPreEnviada
+                && a.DataHoraInicio > agoraUtc
+                && a.DataHoraInicio <= limiteUtc)
+            .OrderBy(a => a.DataHoraInicio)
+            .ToListAsync();
+    }
+
+    public Task<List<Agendamento>> ObterPendentesNotificacaoPosAsync(DateTime agoraUtc)
+    {
+        return _context.Agendamentos
+            .Include(a => a.Cliente)
+            .Include(a => a.Servicos)
+            .Include(a => a.LancamentoFinanceiro)
+            .Where(a => (a.Status == StatusAgendamento.Confirmado || a.Status == StatusAgendamento.EmAndamento)
+                && !a.NotificacaoPosEnviada
+                && a.DataHoraFim <= agoraUtc
+                && a.LancamentoFinanceiro != null
+                && a.LancamentoFinanceiro.StatusPagamento == StatusPagamento.Pendente)
+            .OrderBy(a => a.DataHoraFim)
             .ToListAsync();
     }
 

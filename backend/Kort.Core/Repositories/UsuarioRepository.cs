@@ -1,5 +1,6 @@
 using Kort.Core.Data;
 using Kort.Core.Entities;
+using Kort.Core.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace Kort.Core.Repositories;
@@ -31,6 +32,13 @@ public class UsuarioRepository : IUsuarioRepository
     public async Task<Usuario?> ObterPorTokenRecuperacaoAsync(string tokenHash)
     {
         return await _context.Usuarios.FirstOrDefaultAsync(x => x.TokenRecuperacaoSenhaHash == tokenHash);
+    }
+
+    public Task<List<Usuario>> ObterBarbeirosAsync()
+    {
+        return _context.Usuarios
+            .Where(x => x.Perfil == PerfilUsuario.Barbeiro)
+            .ToListAsync();
     }
 
     public async Task<bool> EmailExisteAsync(string emailNormalizado)

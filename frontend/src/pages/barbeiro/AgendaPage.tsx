@@ -12,10 +12,12 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   ModalFechamentoAtendimento,
   type AlvoFechamento,
 } from '../../components/barbeiro/ModalFechamentoAtendimento';
+import { EVENTO_AGENDA_ATUALIZADA } from '../../components/barbeiro/MonitorTempoRealBarbeiro';
 import { AdminLayout } from '../../layouts/AdminLayout';
 import { agendamentoService } from '../../services/agendamentoService';
 import { extrairMensagemErro } from '../../services/api';
@@ -35,6 +37,7 @@ function somarDias(dataIso: string, delta: number): string {
 }
 
 export function AgendaPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [dataFiltro, setDataFiltro] = useState(hojeInputDate);
   const [statusFiltro, setStatusFiltro] = useState<StatusAgendamento | ''>('');
   const [somenteData, setSomenteData] = useState(true);
@@ -65,6 +68,43 @@ export function AgendaPage() {
   useEffect(() => {
     void carregar();
   }, [carregar]);
+
+  // Atualiza automaticamente a agenda quando chegam eventos SignalR no painel.
+  useEffect(() => {
+    const aoAtualizar = () => void carregar();
+    window.addEventListener(EVENTO_AGENDA_ATUALIZADA, aoAtualizar);
+    return () => window.removeEventListener(EVENTO_AGENDA_ATUALIZADA, aoAtualizar);
+  }, [carregar]);
+
+  // Abre automaticamente o modal de fechamento ao chegar de uma notificação Web Push (?fechar=ID).
+  useEffect(() => {
+    const fecharParam = searchParams.get('fechar');
+    if (!fecharParam) return;
+    const id = Number(fecharParam);
+    if (!Number.isInteger(id) || id <= 0) return;
+
+    const abrirPorId = async () => {
+      try {
+        const ag = await agendamentoService.obterPorId(id);
+        if (ag.statusPagamento === 'Pendente' && ag.status !== 'Cancelado' && ag.status !== 'NaoCompareceu') {
+          setAlvoFechamento({
+            agendamentoId: ag.id,
+            clienteNome: ag.clienteNome,
+            servicosResumo: ag.servicos.map((s) => s.nome).join(' + '),
+            valorPrevisto: ag.valorTotalPrevisto,
+            valorTaxaPaga: ag.valorTaxaPaga,
+          });
+        }
+      } catch {
+        // Agendamento já encerrado ou indisponível.
+      } finally {
+        searchParams.delete('fechar');
+        setSearchParams(searchParams, { replace: true });
+      }
+    };
+
+    void abrirPorId();
+  }, [searchParams, setSearchParams]);
 
   async function executarAcao(id: number, acao: () => Promise<unknown>, textoSucesso: string) {
     setProcessandoId(id);

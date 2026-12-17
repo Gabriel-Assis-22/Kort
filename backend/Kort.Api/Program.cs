@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Kort.Api.Extensions;
+using Kort.Api.Hubs;
 using Kort.Api.Middlewares;
 using Kort.Core.Data;
 using Kort.Core.Data.Seed;
@@ -76,6 +77,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<KortHub>("/hubs/kort");
 
 app.MapHealthChecks("/health", new HealthCheckOptions
 {

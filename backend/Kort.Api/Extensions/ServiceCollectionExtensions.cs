@@ -1,9 +1,11 @@
 using System.Text;
 using Kort.Api.BackgroundServices;
 using Kort.Api.Health;
+using Kort.Api.Hubs;
 using Kort.Core.Data;
 using Kort.Core.Enums;
 using Kort.Core.Integrations.Email;
+using Kort.Core.Integrations.WebPush;
 using Kort.Core.Repositories;
 using Kort.Core.Security;
 using Kort.Core.Services;
@@ -42,6 +44,9 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddHttpClient<IEmailService, EmailService>();
+        services.AddScoped<IWebPushService, WebPushService>();
+        services.AddScoped<INotificacaoTempoRealService, NotificacaoTempoRealService>();
+        services.AddScoped<ITvService, TvService>();
 
         services.AddScoped<IConfiguracaoService, ConfiguracaoService>();
         services.AddScoped<IAuthService, AuthService>();
@@ -52,7 +57,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAgendamentoService, AgendamentoService>();
         services.AddScoped<IFinanceiroService, FinanceiroService>();
 
+        services.AddSignalR();
         services.AddHostedService<ExpiracaoReservaWorker>();
+        services.AddHostedService<NotificacaoAgendaWorker>();
 
         AdicionarAutenticacaoEAutorizacao(services, configuration);
 
@@ -107,6 +114,20 @@ public static class ServiceCollectionExtensions
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret)),
                     ValidateLifetime = true,
                     ClockSkew = TimeSpan.FromSeconds(30)
+                };
+
+                // SignalR envia o JWT via query string (?access_token=...) na conexão WebSocket.
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        var accessToken = context.Request.Query["access_token"];
+                        var path = context.HttpContext.Request.Path;
+                        if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs"))
+                            context.Token = accessToken;
+
+                        return Task.CompletedTask;
+                    }
                 };
             });
 
