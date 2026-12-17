@@ -5,12 +5,16 @@ import { LoginPage } from '../pages/auth/LoginPage';
 import { RedefinirSenhaPage } from '../pages/auth/RedefinirSenhaPage';
 import { VerificacaoPendentePage } from '../pages/auth/VerificacaoPendentePage';
 import { VerificarEmailPage } from '../pages/auth/VerificarEmailPage';
+import { AgendaPage } from '../pages/barbeiro/AgendaPage';
 import { BannersPage } from '../pages/barbeiro/BannersPage';
 import { BloqueiosPage } from '../pages/barbeiro/BloqueiosPage';
 import { ConfiguracoesPage } from '../pages/barbeiro/ConfiguracoesPage';
 import { ExpedientePage } from '../pages/barbeiro/ExpedientePage';
+import { FinanceiroPage } from '../pages/barbeiro/FinanceiroPage';
 import { PainelBarbeiroPage } from '../pages/barbeiro/PainelBarbeiroPage';
 import { ServicosPage } from '../pages/barbeiro/ServicosPage';
+import { StoriesPage } from '../pages/barbeiro/StoriesPage';
+import { AgendarPage } from '../pages/cliente/AgendarPage';
 import { AreaClientePage } from '../pages/cliente/AreaClientePage';
 import { HomePage } from '../pages/HomePage';
 import { RotaProtegida } from './RotaProtegida';
@@ -35,12 +39,44 @@ export function AppRoutes() {
             </RotaProtegida>
           }
         />
+        <Route
+          path="/agendar"
+          element={
+            <RotaProtegida perfilPermitido="Cliente" exigirEmailVerificado>
+              <AgendarPage />
+            </RotaProtegida>
+          }
+        />
 
         <Route
           path="/admin"
           element={
             <RotaProtegida perfilPermitido="Barbeiro">
               <PainelBarbeiroPage />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="/admin/agenda"
+          element={
+            <RotaProtegida perfilPermitido="Barbeiro">
+              <AgendaPage />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="/admin/financeiro"
+          element={
+            <RotaProtegida perfilPermitido="Barbeiro">
+              <FinanceiroPage />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="/admin/stories"
+          element={
+            <RotaProtegida perfilPermitido="Barbeiro">
+              <StoriesPage />
             </RotaProtegida>
           }
         />

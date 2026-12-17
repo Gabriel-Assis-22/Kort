@@ -1,4 +1,5 @@
 using System.Text;
+using Kort.Api.BackgroundServices;
 using Kort.Api.Health;
 using Kort.Core.Data;
 using Kort.Core.Enums;
@@ -36,6 +37,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IServicoRepository, ServicoRepository>();
         services.AddScoped<IExpedienteRepository, ExpedienteRepository>();
         services.AddScoped<IBloqueioHorarioRepository, BloqueioHorarioRepository>();
+        services.AddScoped<IAgendamentoRepository, AgendamentoRepository>();
+        services.AddScoped<IFinanceiroRepository, FinanceiroRepository>();
 
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddHttpClient<IEmailService, EmailService>();
@@ -46,6 +49,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IServicoService, ServicoService>();
         services.AddScoped<IExpedienteService, ExpedienteService>();
         services.AddScoped<IBloqueioHorarioService, BloqueioHorarioService>();
+        services.AddScoped<IAgendamentoService, AgendamentoService>();
+        services.AddScoped<IFinanceiroService, FinanceiroService>();
+
+        services.AddHostedService<ExpiracaoReservaWorker>();
 
         AdicionarAutenticacaoEAutorizacao(services, configuration);
 

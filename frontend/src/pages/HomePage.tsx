@@ -80,8 +80,8 @@ export function HomePage() {
 
   const destinoPrincipal = usuario
     ? usuario.perfil === 'Barbeiro'
-      ? '/admin'
-      : '/minha-conta'
+      ? '/admin/agenda'
+      : '/agendar'
     : '/cadastro';
 
   function avancarEtapaDemo() {
@@ -158,7 +158,7 @@ export function HomePage() {
                   to={destinoPrincipal}
                   className="kort-btn-destaque inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold"
                 >
-                  {usuario.perfil === 'Barbeiro' ? 'Abrir Painel do Barbeiro' : 'Ir para Minha Conta'}
+                  {usuario.perfil === 'Barbeiro' ? 'Abrir Agenda do Barbeiro' : 'Agendar horário'}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               ) : (
@@ -361,7 +361,7 @@ export function HomePage() {
                         </p>
                       </div>
                       <Link
-                        to={destinoPrincipal}
+                        to={usuario?.perfil === 'Cliente' ? `/agendar?servicoId=${servico.id}` : destinoPrincipal}
                         className="kort-btn-destaque inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
                       >
                         Agendar

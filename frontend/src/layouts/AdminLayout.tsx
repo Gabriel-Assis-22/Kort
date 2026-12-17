@@ -1,4 +1,14 @@
-import { CalendarClock, CalendarOff, Image, LayoutDashboard, Palette, Scissors } from 'lucide-react';
+import {
+  Calendar,
+  CalendarClock,
+  CalendarOff,
+  DollarSign,
+  Image,
+  LayoutDashboard,
+  Palette,
+  Scissors,
+  Share2,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { BaseLayout } from './BaseLayout';
@@ -12,6 +22,9 @@ interface AdminLayoutProps {
 
 const LINKS_ADMIN = [
   { to: '/admin', label: 'Visão Geral', icon: LayoutDashboard, end: true },
+  { to: '/admin/agenda', label: 'Agenda', icon: Calendar, end: false },
+  { to: '/admin/financeiro', label: 'Financeiro', icon: DollarSign, end: false },
+  { to: '/admin/stories', label: 'Stories / Status', icon: Share2, end: false },
   { to: '/admin/configuracoes', label: 'Configurações & Tema', icon: Palette, end: false },
   { to: '/admin/servicos', label: 'Serviços', icon: Scissors, end: false },
   { to: '/admin/banners', label: 'Banners', icon: Image, end: false },

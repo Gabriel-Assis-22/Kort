@@ -1,16 +1,23 @@
-import { ArrowRight, CalendarClock, CalendarOff, Image, Palette, Scissors } from 'lucide-react';
+import { ArrowRight, Calendar, CalendarClock, CalendarOff, DollarSign, Image, Palette, Scissors } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { EmblemaKort } from '../../components/artes';
 import { useAuth } from '../../hooks/useAuth';
 import { useTema } from '../../hooks/useTema';
 import { AdminLayout } from '../../layouts/AdminLayout';
+import { agendamentoService } from '../../services/agendamentoService';
 import { bannerService } from '../../services/bannerService';
 import { bloqueioService } from '../../services/bloqueioService';
 import { expedienteService } from '../../services/expedienteService';
+import { financeiroService } from '../../services/financeiroService';
 import { servicoService } from '../../services/servicoService';
+import { formatarMoeda, hojeInputDate } from '../../utils/formatadores';
 
 interface ResumoAdmin {
+  agendamentosHoje: number;
+  pixPendentes: number;
+  liquidoMes: number;
+  fiadoAberto: number;
   servicosAtivos: number;
   servicosTotal: number;
   bannersAtivos: number;
@@ -26,7 +33,12 @@ export function PainelBarbeiroPage() {
   useEffect(() => {
     const carregar = async () => {
       try {
-        const [servicos, banners, expediente, bloqueios] = await Promise.all([
+        const hoje = hojeInputDate();
+        const [hojeLista, pendentesPix, dashMes, fiado, servicos, banners, expediente, bloqueios] = await Promise.all([
+          agendamentoService.obterTodos({ dataInicio: hoje, dataFim: hoje }),
+          agendamentoService.obterTodos({ status: 'AguardandoTaxa' }),
+          financeiroService.obterDashboard({ periodo: 'mensal' }),
+          financeiroService.obterFiados(),
           servicoService.obterTodos(),
           bannerService.obterTodos(),
           expedienteService.obterTodos(),
@@ -34,6 +46,10 @@ export function PainelBarbeiroPage() {
         ]);
 
         setResumo({
+          agendamentosHoje: hojeLista.filter((a) => a.status !== 'Cancelado' && a.status !== 'NaoCompareceu').length,
+          pixPendentes: pendentesPix.length,
+          liquidoMes: dashMes.faturamentoLiquido,
+          fiadoAberto: fiado.totalGeralEmAberto,
           servicosAtivos: servicos.filter((s) => s.ativo).length,
           servicosTotal: servicos.length,
           bannersAtivos: banners.filter((b) => b.ativo).length,
@@ -49,6 +65,20 @@ export function PainelBarbeiroPage() {
   }, []);
 
   const atalhos = [
+    {
+      to: '/admin/agenda',
+      titulo: 'Agenda de hoje',
+      valor: resumo ? `${resumo.agendamentosHoje}` : '—',
+      detalhe: resumo && resumo.pixPendentes > 0 ? `${resumo.pixPendentes} Pix aguardando` : 'Nenhum Pix pendente',
+      icon: Calendar,
+    },
+    {
+      to: '/admin/financeiro',
+      titulo: 'Recebido (30d)',
+      valor: resumo ? formatarMoeda(resumo.liquidoMes) : '—',
+      detalhe: resumo && resumo.fiadoAberto > 0 ? `Fiado: ${formatarMoeda(resumo.fiadoAberto)}` : 'Sem fiado em aberto',
+      icon: DollarSign,
+    },
     {
       to: '/admin/servicos',
       titulo: 'Serviços',
@@ -94,7 +124,7 @@ export function PainelBarbeiroPage() {
       }
     >
       <div className="space-y-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {atalhos.map(({ to, titulo, valor, detalhe, icon: Icon }) => (
             <Link
               key={to}

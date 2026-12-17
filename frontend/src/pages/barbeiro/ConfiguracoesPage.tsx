@@ -565,7 +565,7 @@ export function ConfiguracoesPage() {
 
                 <div className="kort-card-suave rounded-xl p-4">
                   <p className="text-xs font-bold uppercase" style={{ color: 'var(--cor-texto)' }}>
-                    Token de pareamento da TV (`/tv`)
+                    Token de pareamento da TV (/tv)
                   </p>
                   <p className="mt-0.5 text-xs" style={{ color: 'var(--cor-texto-suave)' }}>
                     Abra o link abaixo na Smart TV para autenticar sem digitar senha no controle remoto.
