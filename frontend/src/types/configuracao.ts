@@ -36,6 +36,54 @@ export interface ConfiguracaoPublica {
   fusoHorario: string;
 }
 
+export interface ConfiguracaoAdmin extends ConfiguracaoPublica {
+  id: number;
+  chavePix: string | null;
+  pixNomeRecebedor: string | null;
+  pixCidade: string | null;
+  whatsAppAtivo: boolean;
+  emailNotificacoesAtivo: boolean;
+  minutosAlertaPreAtendimento: number;
+  encaixeExpiracaoMinutos: number;
+  tvYoutubeUrl: string | null;
+  tvOverlayDuracaoSegundos: number;
+  tvSomAtivo: boolean;
+  tvTokenAcesso: string;
+  atualizadoEm: string;
+}
+
+export interface ConfiguracaoInput {
+  nome: string;
+  logoUrl: string | null;
+  corBase60: string;
+  corSecundaria30: string;
+  corDestaque10: string;
+  estiloSuperficie: EstiloSuperficie;
+  temaInicial: ModoTemaConfig;
+  aplicarTemaAosClientes: boolean;
+  exibirSobreposicaoImagens: boolean;
+  exibirArteBarbeiro: boolean;
+  endereco: string | null;
+  telefoneContato: string | null;
+  taxaAgendamentoAtiva: boolean;
+  taxaTipo: 'Fixo' | 'Percentual';
+  taxaValor: number;
+  taxaExpiracaoMinutos: number;
+  horasAntecedenciaCancelamento: number;
+  chavePix: string | null;
+  pixNomeRecebedor: string | null;
+  pixCidade: string | null;
+  whatsAppAtivo: boolean;
+  emailNotificacoesAtivo: boolean;
+  minutosAlertaPreAtendimento: number;
+  encaixeExpiracaoMinutos: number;
+  intervaloGradeMinutos: number;
+  fusoHorario: string;
+  tvYoutubeUrl: string | null;
+  tvOverlayDuracaoSegundos: number;
+  tvSomAtivo: boolean;
+}
+
 export const PALETA_KORT_CLASSICO: PaletaTema = {
   corBase60: '#161a1d',
   corSecundaria30: '#d3d3d3',

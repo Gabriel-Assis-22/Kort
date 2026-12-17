@@ -20,4 +20,17 @@ public class ConfiguracaoRepository : IConfiguracaoRepository
             .OrderBy(x => x.Id)
             .FirstOrDefaultAsync();
     }
+
+    public async Task<BarbeariaConfig?> ObterParaEdicaoAsync()
+    {
+        return await _context.BarbeariaConfigs
+            .OrderBy(x => x.Id)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task AtualizarAsync(BarbeariaConfig config)
+    {
+        _context.BarbeariaConfigs.Update(config);
+        await _context.SaveChangesAsync();
+    }
 }

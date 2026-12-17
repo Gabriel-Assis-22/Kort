@@ -1,5 +1,17 @@
-import { ArrowRight, CheckCircle2, Clock, RefreshCw, RotateCcw, Sparkles, WifiOff } from 'lucide-react';
-import { useRef, useState } from 'react';
+import {
+  ArrowRight,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  Phone,
+  RefreshCw,
+  RotateCcw,
+  Scissors,
+  Sparkles,
+  WifiOff,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import barbeiroTrabalhoUrl from '../assets/artes/barbeiro-trabalho.jpg';
 import {
@@ -12,10 +24,21 @@ import {
   PenteBarbeiro,
   TesouraProgresso,
 } from '../components/artes';
+import { CarrosselBanners } from '../components/cliente/CarrosselBanners';
 import { useAuth } from '../hooks/useAuth';
 import { useProgressoScroll } from '../hooks/useProgressoScroll';
 import { useTema } from '../hooks/useTema';
 import { BaseLayout } from '../layouts/BaseLayout';
+import { bannerService } from '../services/bannerService';
+import { expedienteService } from '../services/expedienteService';
+import { servicoService } from '../services/servicoService';
+import type { BannerPromocional, ExpedienteDia, Servico } from '../types/catalogo';
+import {
+  formatarDuracao,
+  formatarHoraCurta,
+  formatarMoeda,
+  NOMES_DIAS_CURTOS,
+} from '../utils/formatadores';
 
 const ETAPAS_AGENDAMENTO = ['Serviços', 'Data e Horário', 'Confirmação'];
 
@@ -24,6 +47,11 @@ export function HomePage() {
     useTema();
   const { usuario } = useAuth();
 
+  const [banners, setBanners] = useState<BannerPromocional[]>([]);
+  const [servicos, setServicos] = useState<Servico[]>([]);
+  const [expediente, setExpediente] = useState<ExpedienteDia[]>([]);
+  const [carregandoVitrine, setCarregandoVitrine] = useState(true);
+
   const [etapaDemo, setEtapaDemo] = useState(1);
   const [concluidoDemo, setConcluidoDemo] = useState(false);
 
@@ -31,6 +59,30 @@ export function HomePage() {
   const secaoEmblemaRef = useRef<HTMLElement | null>(null);
   const progressoArtes = useProgressoScroll(secaoArtesRef, { inicio: 0.94, fim: 0.35 });
   const progressoEmblema = useProgressoScroll(secaoEmblemaRef, { inicio: 0.95, fim: 0.4 });
+
+  useEffect(() => {
+    const carregarVitrine = async () => {
+      setCarregandoVitrine(true);
+      const [resBanners, resServicos, resExpediente] = await Promise.allSettled([
+        bannerService.obterPublicos(),
+        servicoService.obterPublicos(),
+        expedienteService.obterPublico(),
+      ]);
+
+      if (resBanners.status === 'fulfilled') setBanners(resBanners.value);
+      if (resServicos.status === 'fulfilled') setServicos(resServicos.value);
+      if (resExpediente.status === 'fulfilled') setExpediente(resExpediente.value);
+      setCarregandoVitrine(false);
+    };
+
+    void carregarVitrine();
+  }, []);
+
+  const destinoPrincipal = usuario
+    ? usuario.perfil === 'Barbeiro'
+      ? '/admin'
+      : '/minha-conta'
+    : '/cadastro';
 
   function avancarEtapaDemo() {
     if (concluidoDemo) {
@@ -72,9 +124,7 @@ export function HomePage() {
                   Conectando...
                 </span>
               ) : apiConectada ? (
-                <span
-                  className="kort-card-suave inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium text-emerald-500"
-                >
+                <span className="kort-card-suave inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium text-emerald-500">
                   <CheckCircle2 className="h-3 w-3" />
                   Online
                 </span>
@@ -105,7 +155,7 @@ export function HomePage() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               {usuario ? (
                 <Link
-                  to={usuario.perfil === 'Barbeiro' ? '/admin' : '/minha-conta'}
+                  to={destinoPrincipal}
                   className="kort-btn-destaque inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-semibold"
                 >
                   {usuario.perfil === 'Barbeiro' ? 'Abrir Painel do Barbeiro' : 'Ir para Minha Conta'}
@@ -128,6 +178,14 @@ export function HomePage() {
                   </Link>
                 </>
               )}
+              {servicos.length > 0 && (
+                <a
+                  href="#servicos"
+                  className="kort-btn-contorno inline-flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-semibold"
+                >
+                  Ver serviços
+                </a>
+              )}
             </div>
 
             <div className="mt-2 grid w-full max-w-lg grid-cols-3 gap-3">
@@ -144,16 +202,16 @@ export function HomePage() {
               <div className="kort-card rounded-xl px-3.5 py-3">
                 <div className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--cor-texto-suave)' }}>
                   <Sparkles className="h-3.5 w-3.5" style={{ color: 'var(--cor-destaque-legivel)' }} />
-                  Superfície
+                  Serviços
                 </div>
                 <p className="mt-1 text-sm font-bold" style={{ color: 'var(--cor-texto)' }}>
-                  {superficieAtiva}
+                  {carregandoVitrine ? '...' : servicos.length > 0 ? `${servicos.length} opções` : superficieAtiva}
                 </p>
               </div>
 
               <div className="kort-card rounded-xl px-3.5 py-3">
                 <div className="text-[11px]" style={{ color: 'var(--cor-texto-suave)' }}>
-                  Paleta 60-30-10
+                  Paleta
                 </div>
                 <div className="mt-1.5 flex items-center gap-1.5">
                   {[paletaAtiva.corBase60, paletaAtiva.corSecundaria30, paletaAtiva.corDestaque10].map((cor) => (
@@ -176,7 +234,10 @@ export function HomePage() {
                 <div className="kort-card absolute -bottom-3 left-2 flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 sm:left-0">
                   <ChapeuBucket compacto className="h-7 w-10 shrink-0" />
                   <div className="leading-tight">
-                    <p className="text-[10px] font-semibold tracking-wider uppercase" style={{ color: 'var(--cor-destaque-legivel)' }}>
+                    <p
+                      className="text-[10px] font-semibold tracking-wider uppercase"
+                      style={{ color: 'var(--cor-destaque-legivel)' }}
+                    >
                       Assinatura
                     </p>
                     <p className="text-xs font-bold" style={{ color: 'var(--cor-texto)' }}>
@@ -194,27 +255,141 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* Seção orientada à rolagem (Scroll-Driven) */}
-        <section ref={secaoArtesRef} className="space-y-6">
+        {/* Carrossel de banners promocionais ativos */}
+        <CarrosselBanners banners={banners} />
+
+        {/* Catálogo de serviços */}
+        <section id="servicos" className="scroll-mt-24 space-y-6">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p
                 className="text-xs font-semibold tracking-[0.2em] uppercase"
                 style={{ color: 'var(--cor-destaque-legivel)' }}
               >
-                Experiência Kort
+                Catálogo
               </p>
               <h2
                 className="font-display mt-1 text-2xl font-bold tracking-wide uppercase sm:text-3xl"
                 style={{ color: 'var(--cor-texto)' }}
               >
-                Cada detalhe no ponto certo
+                Serviços &amp; Valores
               </h2>
             </div>
-            <p className="max-w-md text-sm" style={{ color: 'var(--cor-texto-suave)' }}>
-              Os serviços, banners promocionais e horários em tempo real da vitrine serão conectados
-              na próxima etapa (Fase 3B e Fase 4).
+            {usuario?.perfil === 'Barbeiro' && (
+              <Link
+                to="/admin/servicos"
+                className="kort-btn-contorno inline-flex w-fit items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+              >
+                Gerenciar serviços
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
+          </div>
+
+          {carregandoVitrine ? (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="kort-card h-44 animate-pulse rounded-2xl p-6" />
+              ))}
+            </div>
+          ) : servicos.length === 0 ? (
+            <div className="kort-card flex flex-col items-center justify-center gap-2 rounded-2xl p-10 text-center">
+              <Scissors className="h-7 w-7 opacity-60" style={{ color: 'var(--cor-destaque-legivel)' }} />
+              <p className="text-sm font-semibold" style={{ color: 'var(--cor-texto)' }}>
+                O catálogo de serviços está sendo preparado.
+              </p>
+              <p className="text-xs" style={{ color: 'var(--cor-texto-suave)' }}>
+                {usuario?.perfil === 'Barbeiro'
+                  ? 'Cadastre seus serviços em Painel → Serviços para exibi-los aqui.'
+                  : 'Em breve os cortes e valores estarão disponíveis nesta vitrine.'}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {servicos.map((servico) => (
+                <article
+                  key={servico.id}
+                  className="kort-card group flex flex-col overflow-hidden rounded-2xl hover:-translate-y-0.5"
+                >
+                  {servico.imagemUrl ? (
+                    <ImagemComSobreposicao
+                      src={servico.imagemUrl}
+                      alt={servico.nome}
+                      variante="card"
+                      className="h-44 w-full"
+                      imagemClassName="group-hover:scale-105"
+                    />
+                  ) : (
+                    <div
+                      className="kort-card-suave flex h-24 items-center justify-between px-5"
+                      style={{ borderBottom: '1px solid var(--cor-borda)' }}
+                    >
+                      <ChapeuBucket compacto className="h-10 w-16 opacity-80" />
+                      <Scissors className="h-5 w-5 opacity-45" style={{ color: 'var(--cor-destaque-legivel)' }} />
+                    </div>
+                  )}
+
+                  <div className="flex flex-1 flex-col justify-between gap-4 p-5">
+                    <div>
+                      <h3
+                        className="font-display text-lg font-bold uppercase"
+                        style={{ color: 'var(--cor-texto)' }}
+                      >
+                        {servico.nome}
+                      </h3>
+                      {servico.descricao && (
+                        <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--cor-texto-suave)' }}>
+                          {servico.descricao}
+                        </p>
+                      )}
+                    </div>
+
+                    <div
+                      className="flex items-center justify-between border-t pt-3.5"
+                      style={{ borderColor: 'var(--cor-borda)' }}
+                    >
+                      <div>
+                        <p className="text-lg font-bold" style={{ color: 'var(--cor-texto)' }}>
+                          {formatarMoeda(servico.preco)}
+                        </p>
+                        <p
+                          className="inline-flex items-center gap-1 text-[11px]"
+                          style={{ color: 'var(--cor-texto-suave)' }}
+                        >
+                          <Clock className="h-3 w-3" style={{ color: 'var(--cor-destaque-legivel)' }} />
+                          {formatarDuracao(servico.duracaoMinutos)}
+                        </p>
+                      </div>
+                      <Link
+                        to={destinoPrincipal}
+                        className="kort-btn-destaque inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+                      >
+                        Agendar
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Seção orientada à rolagem (Scroll-Driven) */}
+        <section ref={secaoArtesRef} className="space-y-6">
+          <div>
+            <p
+              className="text-xs font-semibold tracking-[0.2em] uppercase"
+              style={{ color: 'var(--cor-destaque-legivel)' }}
+            >
+              Experiência Kort
             </p>
+            <h2
+              className="font-display mt-1 text-2xl font-bold tracking-wide uppercase sm:text-3xl"
+              style={{ color: 'var(--cor-texto)' }}
+            >
+              Cada detalhe no ponto certo
+            </h2>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -266,10 +441,70 @@ export function HomePage() {
         </section>
 
         {/* Destaque editorial com foto real do barbeiro e trabalho freestyle (controlado por ExibirArteBarbeiro) */}
-        {exibirArteBarbeiro && (
-          <SecaoDestaqueReal
-            destinoCta={usuario ? (usuario.perfil === 'Barbeiro' ? '/admin' : '/minha-conta') : '/cadastro'}
-          />
+        {exibirArteBarbeiro && <SecaoDestaqueReal destinoCta={destinoPrincipal} />}
+
+        {/* Horários de funcionamento + contato */}
+        {expediente.length > 0 && (
+          <section className="kort-card grid grid-cols-1 gap-6 rounded-3xl p-6 sm:p-8 lg:grid-cols-12">
+            <div className="flex flex-col justify-between gap-4 lg:col-span-5">
+              <div>
+                <p
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.2em] uppercase"
+                  style={{ color: 'var(--cor-destaque-legivel)' }}
+                >
+                  <CalendarClock className="h-3.5 w-3.5" />
+                  Atendimento
+                </p>
+                <h2
+                  className="font-display mt-1 text-2xl font-bold uppercase sm:text-3xl"
+                  style={{ color: 'var(--cor-texto)' }}
+                >
+                  Horários &amp; Contato
+                </h2>
+              </div>
+
+              <div className="space-y-2.5 text-sm" style={{ color: 'var(--cor-texto-suave)' }}>
+                {configuracao.endereco && (
+                  <p className="flex items-start gap-2">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0" style={{ color: 'var(--cor-destaque-legivel)' }} />
+                    <span>{configuracao.endereco}</span>
+                  </p>
+                )}
+                {configuracao.telefoneContato && (
+                  <p className="flex items-center gap-2">
+                    <Phone className="h-4 w-4 shrink-0" style={{ color: 'var(--cor-destaque-legivel)' }} />
+                    <span>{configuracao.telefoneContato}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:col-span-7">
+              {expediente.map((dia) => (
+                <div
+                  key={dia.diaSemana}
+                  className="kort-card-suave flex items-center justify-between gap-2 rounded-xl px-4 py-2.5 text-xs"
+                  style={{ opacity: dia.ativo ? 1 : 0.6 }}
+                >
+                  <span className="font-semibold" style={{ color: 'var(--cor-texto)' }}>
+                    {NOMES_DIAS_CURTOS[dia.diaSemana]}
+                  </span>
+                  {dia.ativo ? (
+                    <span className="text-right" style={{ color: 'var(--cor-texto-suave)' }}>
+                      {formatarHoraCurta(dia.horaInicio)} – {formatarHoraCurta(dia.horaFim)}
+                      {dia.pausaInicio && dia.pausaFim
+                        ? ` (pausa ${formatarHoraCurta(dia.pausaInicio)}–${formatarHoraCurta(dia.pausaFim)})`
+                        : ''}
+                    </span>
+                  ) : (
+                    <span className="italic" style={{ color: 'var(--cor-texto-suave)' }}>
+                      Fechado
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
         {/* Preview interativo da Tesoura Modular (orientada a etapas) + Emblema / Listras */}

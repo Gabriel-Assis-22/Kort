@@ -32,12 +32,20 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IConfiguracaoRepository, ConfiguracaoRepository>();
         services.AddScoped<IUsuarioRepository, UsuarioRepository>();
+        services.AddScoped<IBannerRepository, BannerRepository>();
+        services.AddScoped<IServicoRepository, ServicoRepository>();
+        services.AddScoped<IExpedienteRepository, ExpedienteRepository>();
+        services.AddScoped<IBloqueioHorarioRepository, BloqueioHorarioRepository>();
 
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddHttpClient<IEmailService, EmailService>();
 
         services.AddScoped<IConfiguracaoService, ConfiguracaoService>();
         services.AddScoped<IAuthService, AuthService>();
+        services.AddScoped<IBannerService, BannerService>();
+        services.AddScoped<IServicoService, ServicoService>();
+        services.AddScoped<IExpedienteService, ExpedienteService>();
+        services.AddScoped<IBloqueioHorarioService, BloqueioHorarioService>();
 
         AdicionarAutenticacaoEAutorizacao(services, configuration);
 

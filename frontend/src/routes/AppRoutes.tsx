@@ -5,7 +5,12 @@ import { LoginPage } from '../pages/auth/LoginPage';
 import { RedefinirSenhaPage } from '../pages/auth/RedefinirSenhaPage';
 import { VerificacaoPendentePage } from '../pages/auth/VerificacaoPendentePage';
 import { VerificarEmailPage } from '../pages/auth/VerificarEmailPage';
+import { BannersPage } from '../pages/barbeiro/BannersPage';
+import { BloqueiosPage } from '../pages/barbeiro/BloqueiosPage';
+import { ConfiguracoesPage } from '../pages/barbeiro/ConfiguracoesPage';
+import { ExpedientePage } from '../pages/barbeiro/ExpedientePage';
 import { PainelBarbeiroPage } from '../pages/barbeiro/PainelBarbeiroPage';
+import { ServicosPage } from '../pages/barbeiro/ServicosPage';
 import { AreaClientePage } from '../pages/cliente/AreaClientePage';
 import { HomePage } from '../pages/HomePage';
 import { RotaProtegida } from './RotaProtegida';
@@ -36,6 +41,46 @@ export function AppRoutes() {
           element={
             <RotaProtegida perfilPermitido="Barbeiro">
               <PainelBarbeiroPage />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="/admin/configuracoes"
+          element={
+            <RotaProtegida perfilPermitido="Barbeiro">
+              <ConfiguracoesPage />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="/admin/servicos"
+          element={
+            <RotaProtegida perfilPermitido="Barbeiro">
+              <ServicosPage />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="/admin/banners"
+          element={
+            <RotaProtegida perfilPermitido="Barbeiro">
+              <BannersPage />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="/admin/expediente"
+          element={
+            <RotaProtegida perfilPermitido="Barbeiro">
+              <ExpedientePage />
+            </RotaProtegida>
+          }
+        />
+        <Route
+          path="/admin/bloqueios"
+          element={
+            <RotaProtegida perfilPermitido="Barbeiro">
+              <BloqueiosPage />
             </RotaProtegida>
           }
         />
