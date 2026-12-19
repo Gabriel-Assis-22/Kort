@@ -5,6 +5,7 @@ import { useTema } from '../../hooks/useTema';
 import { AdminLayout } from '../../layouts/AdminLayout';
 import { extrairMensagemErro } from '../../services/api';
 import { configuracaoService } from '../../services/configuracaoService';
+import { normalizarUrlImagem } from '../../utils/imagemUrl';
 import type { ConfiguracaoAdmin, ConfiguracaoInput } from '../../types/configuracao';
 import { ehHexValido } from '../../utils/coresTema';
 
@@ -59,6 +60,7 @@ export function ConfiguracoesPage() {
   const [original, setOriginal] = useState<ConfiguracaoAdmin | null>(null);
   const [form, setForm] = useState<ConfiguracaoInput | null>(null);
   const [tvToken, setTvToken] = useState('');
+  const [tvPinInput, setTvPinInput] = useState('');
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [rotacionando, setRotacionando] = useState(false);
@@ -74,6 +76,7 @@ export function ConfiguracoesPage() {
         setOriginal(dados);
         setForm(paraInput(dados));
         setTvToken(dados.tvTokenAcesso);
+        setTvPinInput(dados.tvTokenAcesso.replace(/\D/g, '').slice(0, 4));
       } catch (err) {
         setErro(extrairMensagemErro(err, 'Não foi possível carregar as configurações.'));
       } finally {
@@ -129,6 +132,7 @@ export function ConfiguracoesPage() {
       setOriginal(salvo);
       setForm(paraInput(salvo));
       setTvToken(salvo.tvTokenAcesso);
+      setTvPinInput(salvo.tvTokenAcesso.replace(/\D/g, '').slice(0, 4));
       definirPreviewTema(null);
       await recarregar();
       setSucesso('Configurações salvas e aplicadas com sucesso.');
@@ -139,8 +143,32 @@ export function ConfiguracoesPage() {
     }
   }
 
+  async function aoSalvarPinTv() {
+    const pinLimpo = tvPinInput.replace(/\D/g, '');
+    if (pinLimpo.length !== 4) {
+      setErro('Informe um PIN com exatamente 4 dígitos numéricos.');
+      return;
+    }
+    if (pinLimpo === tvToken) return;
+    if (!window.confirm('Alterar o PIN desconectará qualquer TV atualmente conectada. Deseja continuar?')) {
+      return;
+    }
+    setRotacionando(true);
+    setErro(null);
+    try {
+      const resp = await configuracaoService.rotacionarTvToken(pinLimpo);
+      setTvToken(resp.tvTokenAcesso);
+      setTvPinInput(resp.tvTokenAcesso);
+      setSucesso(resp.mensagem);
+    } catch (err) {
+      setErro(extrairMensagemErro(err, 'Não foi possível salvar o novo PIN.'));
+    } finally {
+      setRotacionando(false);
+    }
+  }
+
   async function aoRotacionarToken() {
-    if (!window.confirm('Gerar um novo token desconectará qualquer TV atualmente pareada. Deseja continuar?')) {
+    if (!window.confirm('Gerar um novo PIN aleatório desconectará qualquer TV atualmente conectada. Deseja continuar?')) {
       return;
     }
     setRotacionando(true);
@@ -148,16 +176,17 @@ export function ConfiguracoesPage() {
     try {
       const resp = await configuracaoService.rotacionarTvToken();
       setTvToken(resp.tvTokenAcesso);
+      setTvPinInput(resp.tvTokenAcesso);
       setSucesso(resp.mensagem);
     } catch (err) {
-      setErro(extrairMensagemErro(err, 'Não foi possível gerar um novo token.'));
+      setErro(extrairMensagemErro(err, 'Não foi possível gerar um novo PIN.'));
     } finally {
       setRotacionando(false);
     }
   }
 
   async function aoCopiarUrlTv() {
-    const url = `${window.location.origin}/tv?token=${encodeURIComponent(tvToken)}`;
+    const url = `${window.location.origin}/tv`;
     try {
       await navigator.clipboard.writeText(url);
       setCopiado(true);
@@ -266,8 +295,9 @@ export function ConfiguracoesPage() {
                     />
                     {form.logoUrl && (
                       <img
-                        src={form.logoUrl}
+                        src={normalizarUrlImagem(form.logoUrl)}
                         alt="Prévia logo"
+                        referrerPolicy="no-referrer"
                         className="h-10 w-10 shrink-0 rounded-lg object-cover"
                         style={{ border: '1px solid var(--cor-borda-forte)' }}
                       />
@@ -565,34 +595,47 @@ export function ConfiguracoesPage() {
 
                 <div className="kort-card-suave rounded-xl p-4">
                   <p className="text-xs font-bold uppercase" style={{ color: 'var(--cor-texto)' }}>
-                    Token de pareamento da TV (/tv)
+                    PIN de acesso da TV (4 dígitos)
                   </p>
                   <p className="mt-0.5 text-xs" style={{ color: 'var(--cor-texto-suave)' }}>
-                    Abra o link abaixo na Smart TV para autenticar sem digitar senha no controle remoto.
+                    Na Smart TV, abra <span className="font-mono font-semibold">{window.location.origin}/tv</span> e digite este PIN de 4 números uma única vez (fica salvo na TV).
                   </p>
-                  <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
                     <input
                       type="text"
-                      readOnly
-                      value={tvToken}
-                      className="kort-input font-mono text-xs"
+                      inputMode="numeric"
+                      pattern="\d{4}"
+                      maxLength={4}
+                      value={tvPinInput}
+                      onChange={(e) => setTvPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="0000"
+                      className="kort-input w-full text-center font-mono text-2xl font-bold tracking-[0.5em] sm:w-44"
                     />
                     <button
                       type="button"
-                      onClick={() => void aoCopiarUrlTv()}
-                      className="kort-btn-contorno inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold"
+                      onClick={() => void aoSalvarPinTv()}
+                      disabled={rotacionando || tvPinInput.length !== 4 || tvPinInput === tvToken}
+                      className="kort-btn-destaque inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold disabled:opacity-50"
                     >
-                      {copiado ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copiado ? 'Link copiado' : 'Copiar link /tv'}
+                      <Save className="h-3.5 w-3.5" />
+                      Salvar PIN
                     </button>
                     <button
                       type="button"
                       onClick={() => void aoRotacionarToken()}
                       disabled={rotacionando}
-                      className="kort-btn-contorno inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-60"
+                      className="kort-btn-contorno inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold disabled:opacity-60"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${rotacionando ? 'animate-spin' : ''}`} />
-                      Gerar novo
+                      Gerar aleatório
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void aoCopiarUrlTv()}
+                      className="kort-btn-contorno inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold"
+                    >
+                      {copiado ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+                      {copiado ? 'Link copiado' : 'Copiar link /tv'}
                     </button>
                   </div>
                 </div>

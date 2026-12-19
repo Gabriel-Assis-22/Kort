@@ -2,6 +2,7 @@ import { LogOut, Moon, Shield, Sun, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChapeuBucket } from '../components/artes';
+import { normalizarUrlImagem } from '../utils/imagemUrl';
 import { useAuth } from '../hooks/useAuth';
 import { useTema } from '../hooks/useTema';
 
@@ -22,8 +23,9 @@ export function BaseLayout({ children }: { children: ReactNode }) {
           <Link to="/" className="group flex items-center gap-3">
             {configuracao.logoUrl ? (
               <img
-                src={configuracao.logoUrl}
+                src={normalizarUrlImagem(configuracao.logoUrl)}
                 alt={configuracao.nome}
+                referrerPolicy="no-referrer"
                 className="h-9 w-9 rounded-lg object-cover"
                 style={{ border: '1px solid var(--cor-borda-forte)' }}
               />

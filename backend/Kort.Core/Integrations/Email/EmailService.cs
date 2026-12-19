@@ -41,6 +41,12 @@ public class EmailService : IEmailService
             return;
         }
 
+        if (provider.Equals("Brevo", StringComparison.OrdinalIgnoreCase))
+        {
+            await EnviarViaBrevoAsync(destinatario, assunto, corpoHtml, cancellationToken);
+            return;
+        }
+
         if (provider.Equals("Smtp", StringComparison.OrdinalIgnoreCase))
         {
             await EnviarViaSmtpAsync(destinatario, assunto, corpoHtml, cancellationToken);
@@ -271,6 +277,42 @@ public class EmailService : IEmailService
             var detalhe = await resposta.Content.ReadAsStringAsync(cancellationToken);
             _logger.LogError(
                 "Falha ao enviar e-mail via Resend ({StatusCode}): {Detalhe}",
+                (int)resposta.StatusCode,
+                detalhe);
+            throw new InvalidOperationException("Não foi possível enviar o e-mail no momento.");
+        }
+    }
+
+    private async Task EnviarViaBrevoAsync(
+        string destinatario,
+        string assunto,
+        string corpoHtml,
+        CancellationToken cancellationToken)
+    {
+        var apiKey = _configuration["Email:ApiKey"];
+        if (string.IsNullOrWhiteSpace(apiKey))
+            throw new InvalidOperationException("Email__ApiKey não configurada para o provedor Brevo.");
+
+        var remetenteEmail = _configuration["Email:RemetenteEmail"] ?? "no-reply@kort.local";
+        var remetenteNome = _configuration["Email:RemetenteNome"] ?? "Kort Barbearia";
+
+        using var requisicao = new HttpRequestMessage(HttpMethod.Post, "https://api.brevo.com/v3/smtp/email");
+        requisicao.Headers.Add("api-key", apiKey);
+        requisicao.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+        requisicao.Content = JsonContent.Create(new
+        {
+            sender = new { name = remetenteNome, email = remetenteEmail },
+            to = new[] { new { email = destinatario } },
+            subject = assunto,
+            htmlContent = corpoHtml
+        });
+
+        using var resposta = await _httpClient.SendAsync(requisicao, cancellationToken);
+        if (!resposta.IsSuccessStatusCode)
+        {
+            var detalhe = await resposta.Content.ReadAsStringAsync(cancellationToken);
+            _logger.LogError(
+                "Falha ao enviar e-mail via Brevo ({StatusCode}): {Detalhe}",
                 (int)resposta.StatusCode,
                 detalhe);
             throw new InvalidOperationException("Não foi possível enviar o e-mail no momento.");

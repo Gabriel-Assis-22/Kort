@@ -8,6 +8,12 @@ public static partial class ValidacaoHelper
     [GeneratedRegex("^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")]
     private static partial Regex RegexHex();
 
+    [GeneratedRegex(@"^https?://drive\.google\.com/file/d/([a-zA-Z0-9_-]+)", RegexOptions.IgnoreCase)]
+    private static partial Regex RegexDriveFile();
+
+    [GeneratedRegex(@"^https?://drive\.google\.com/(?:open|uc)\?.*?\bid=([a-zA-Z0-9_-]+)", RegexOptions.IgnoreCase)]
+    private static partial Regex RegexDriveQuery();
+
     public static string? NormalizarUrlOpcional(string? url, string nomeCampo)
     {
         if (string.IsNullOrWhiteSpace(url))
@@ -17,7 +23,7 @@ public static partial class ValidacaoHelper
         if (!EhUrlSegura(limpa))
             throw new RegraNegocioException($"{nomeCampo} deve iniciar com http://, https:// ou /.");
 
-        return limpa;
+        return ConverterLinkGoogleDriveSeNecessario(limpa);
     }
 
     public static string NormalizarUrlObrigatoria(string url, string nomeCampo)
@@ -26,7 +32,7 @@ public static partial class ValidacaoHelper
         if (string.IsNullOrEmpty(limpa) || !EhUrlSegura(limpa))
             throw new RegraNegocioException($"{nomeCampo} é obrigatório e deve iniciar com http://, https:// ou /.");
 
-        return limpa;
+        return ConverterLinkGoogleDriveSeNecessario(limpa);
     }
 
     public static string NormalizarHexObrigatorio(string cor, string nomeCampo)
@@ -55,6 +61,19 @@ public static partial class ValidacaoHelper
     }
 
     public static DateTime? ParaUtc(DateTime? dataHora) => dataHora.HasValue ? ParaUtc(dataHora.Value) : null;
+
+    private static string ConverterLinkGoogleDriveSeNecessario(string url)
+    {
+        var matchFile = RegexDriveFile().Match(url);
+        if (matchFile.Success)
+            return $"https://drive.google.com/thumbnail?id={matchFile.Groups[1].Value}&sz=w1600";
+
+        var matchQuery = RegexDriveQuery().Match(url);
+        if (matchQuery.Success)
+            return $"https://drive.google.com/thumbnail?id={matchQuery.Groups[1].Value}&sz=w1600";
+
+        return url;
+    }
 
     private static bool EhUrlSegura(string url)
     {

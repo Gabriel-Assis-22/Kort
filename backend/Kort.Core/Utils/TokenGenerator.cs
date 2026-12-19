@@ -19,4 +19,24 @@ public static class TokenGenerator
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(valor));
         return Convert.ToHexStringLower(bytes);
     }
+
+    public static string GerarPinNumerico(int digitos = 4)
+    {
+        var max = (int)Math.Pow(10, digitos);
+        return RandomNumberGenerator.GetInt32(0, max).ToString($"D{digitos}");
+    }
+
+    public static bool EhPinValido(string? valor, int digitos = 4)
+    {
+        if (string.IsNullOrEmpty(valor) || valor.Length != digitos)
+            return false;
+
+        foreach (var c in valor)
+        {
+            if (!char.IsAsciiDigit(c))
+                return false;
+        }
+
+        return true;
+    }
 }

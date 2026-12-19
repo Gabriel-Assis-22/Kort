@@ -102,12 +102,25 @@ public class ConfiguracaoService : IConfiguracaoService
         return config.ParaAdminOutput();
     }
 
-    public async Task<string> RotacionarTvTokenAsync()
+    public async Task<string> RotacionarTvTokenAsync(string? novoPin = null)
     {
         var config = await _repository.ObterParaEdicaoAsync()
             ?? throw new NaoEncontradoException("Configuração da barbearia não encontrada.");
 
-        config.TvTokenAcesso = TokenGenerator.GerarTokenSeguro(32);
+        string pinFinal;
+        if (string.IsNullOrWhiteSpace(novoPin))
+        {
+            pinFinal = TokenGenerator.GerarPinNumerico(4);
+        }
+        else
+        {
+            var limpo = novoPin.Trim();
+            if (!TokenGenerator.EhPinValido(limpo))
+                throw new RegraNegocioException("O PIN da TV deve conter exatamente 4 dígitos numéricos.");
+            pinFinal = limpo;
+        }
+
+        config.TvTokenAcesso = pinFinal;
         await _repository.AtualizarAsync(config);
         await _tvService.NotificarTokenRevogadoAsync();
         return config.TvTokenAcesso;

@@ -6,7 +6,7 @@ export interface YouTubeEmbedInfo {
 
 /**
  * Converte URLs (watch, youtu.be, playlist, shorts, live, embed) ou IDs diretos do YouTube
- * em uma URL de embed com autoplay, loop e JS API habilitada.
+ * em uma URL de embed com autoplay e loop compatível com desktop, mobile e Smart TV.
  */
 export function extrairYouTubeEmbed(entrada: string | null | undefined, mudo = false): YouTubeEmbedInfo | null {
   const bruto = (entrada ?? '').trim();
@@ -45,9 +45,7 @@ export function extrairYouTubeEmbed(entrada: string | null | undefined, mudo = f
   const params = new URLSearchParams({
     autoplay: '1',
     rel: '0',
-    modestbranding: '1',
     playsinline: '1',
-    enablejsapi: '1',
     controls: '1',
   });
   if (mudo) params.set('mute', '1');
@@ -63,6 +61,7 @@ export function extrairYouTubeEmbed(entrada: string | null | undefined, mudo = f
   }
 
   if (listId) {
+    params.set('listType', 'playlist');
     params.set('list', listId);
     params.set('loop', '1');
     return {

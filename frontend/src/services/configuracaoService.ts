@@ -17,9 +17,10 @@ export const configuracaoService = {
     return data;
   },
 
-  async rotacionarTvToken(): Promise<{ tvTokenAcesso: string; mensagem: string }> {
+  async rotacionarTvToken(pin?: string): Promise<{ tvTokenAcesso: string; mensagem: string }> {
     const { data } = await api.post<{ tvTokenAcesso: string; mensagem: string }>(
       '/api/configuracao/tv-token/rotacionar',
+      pin ? { pin } : {},
     );
     return data;
   },

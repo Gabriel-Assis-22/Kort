@@ -8,5 +8,5 @@ public interface IConfiguracaoService
     Task<ConfiguracaoPublicaOutput?> ObterPublicaAsync();
     Task<ConfiguracaoAdminOutput?> ObterAdminAsync();
     Task<ConfiguracaoAdminOutput> AtualizarAsync(ConfiguracaoInput input);
-    Task<string> RotacionarTvTokenAsync();
+    Task<string> RotacionarTvTokenAsync(string? novoPin = null);
 }

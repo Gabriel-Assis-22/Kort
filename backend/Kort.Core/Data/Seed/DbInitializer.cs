@@ -17,15 +17,29 @@ public static class DbInitializer
     {
         await context.Database.MigrateAsync();
 
-        await GarantirConfiguracaoPadraoAsync(context, configuration);
+        await GarantirConfiguracaoPadraoAsync(context, configuration, logger);
         await GarantirExpedientePadraoAsync(context);
         await GarantirBarbeiroInicialAsync(context, configuration, logger);
     }
 
-    private static async Task GarantirConfiguracaoPadraoAsync(KortDbContext context, IConfiguration configuration)
+    private static async Task GarantirConfiguracaoPadraoAsync(
+        KortDbContext context,
+        IConfiguration configuration,
+        ILogger logger)
     {
-        if (await context.BarbeariaConfigs.AnyAsync())
+        var existente = await context.BarbeariaConfigs.FirstOrDefaultAsync();
+        if (existente != null)
+        {
+            if (!TokenGenerator.EhPinValido(existente.TvTokenAcesso))
+            {
+                existente.TvTokenAcesso = TokenGenerator.GerarPinNumerico(4);
+                await context.SaveChangesAsync();
+                logger.LogInformation(
+                    "Token legado da TV convertido automaticamente para PIN de 4 dígitos: {Pin}",
+                    existente.TvTokenAcesso);
+            }
             return;
+        }
 
         var fusoHorario = configuration["App:FusoHorario"];
         if (string.IsNullOrWhiteSpace(fusoHorario))
@@ -55,7 +69,7 @@ public static class DbInitializer
             FusoHorario = fusoHorario,
             TvOverlayDuracaoSegundos = 45,
             TvSomAtivo = true,
-            TvTokenAcesso = TokenGenerator.GerarTokenSeguro(32)
+            TvTokenAcesso = TokenGenerator.GerarPinNumerico(4)
         };
 
         context.BarbeariaConfigs.Add(config);

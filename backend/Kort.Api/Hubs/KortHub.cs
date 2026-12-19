@@ -32,7 +32,8 @@ public class KortHub : Hub
 
         if (!string.IsNullOrWhiteSpace(tvToken))
         {
-            var valido = await _tvService.ValidarTokenAsync(tvToken);
+            var ip = http?.Connection.RemoteIpAddress?.ToString();
+            var (valido, _) = await _tvService.ValidarTokenAsync(tvToken, ip);
             if (!valido && !ehBarbeiro)
             {
                 Context.Abort();

@@ -4,6 +4,7 @@ using Kort.Core.Output;
 using Kort.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Kort.Api.Controllers;
 
@@ -49,9 +50,10 @@ public class ConfiguracaoController : ControllerBase
 
     [Authorize(Policy = ServiceCollectionExtensions.PoliticaBarbeiro)]
     [HttpPost("tv-token/rotacionar")]
-    public async Task<ActionResult> RotacionarTvTokenAsync()
+    public async Task<ActionResult> RotacionarTvTokenAsync(
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] TvPinInput? input = null)
     {
-        var novoToken = await _service.RotacionarTvTokenAsync();
-        return Ok(new { TvTokenAcesso = novoToken, Mensagem = "Token de pareamento da TV atualizado com sucesso." });
+        var novoPin = await _service.RotacionarTvTokenAsync(input?.Pin);
+        return Ok(new { TvTokenAcesso = novoPin, Mensagem = "PIN de acesso da TV atualizado com sucesso." });
     }
 }

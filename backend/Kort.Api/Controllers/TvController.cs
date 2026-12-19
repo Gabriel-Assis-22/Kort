@@ -16,13 +16,22 @@ public class TvController : ControllerBase
     }
 
     [HttpGet("estado")]
-    public async Task<ActionResult<TvEstadoOutput>> ObterEstadoAsync([FromQuery] string? token)
+    public async Task<ActionResult<TvEstadoOutput>> ObterEstadoAsync([FromQuery] string? token, [FromQuery] string? pin)
     {
         var headerToken = Request.Headers["X-Tv-Token"].FirstOrDefault();
-        var tokenEfetivo = !string.IsNullOrWhiteSpace(headerToken) ? headerToken : token;
+        var pinEfetivo = !string.IsNullOrWhiteSpace(headerToken)
+            ? headerToken
+            : !string.IsNullOrWhiteSpace(pin) ? pin : token;
 
-        if (!await _service.ValidarTokenAsync(tokenEfetivo))
-            return Unauthorized(new { Mensagem = "Token de pareamento da TV inválido." });
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+        var (valido, bloqueado) = await _service.ValidarTokenAsync(pinEfetivo, ip);
+
+        if (bloqueado)
+            return StatusCode(StatusCodes.Status429TooManyRequests,
+                new { Mensagem = "Muitas tentativas incorretas. Aguarde 5 minutos para tentar novamente." });
+
+        if (!valido)
+            return Unauthorized(new { Mensagem = "PIN de acesso da TV inválido." });
 
         var estado = await _service.ObterEstadoAsync();
         return Ok(estado);

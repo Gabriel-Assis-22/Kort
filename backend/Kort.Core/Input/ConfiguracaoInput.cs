@@ -81,3 +81,9 @@ public class ConfiguracaoInput
 
     public bool TvSomAtivo { get; set; } = true;
 }
+
+public class TvPinInput
+{
+    [RegularExpression(@"^\d{4}$", ErrorMessage = "O PIN da TV deve conter exatamente 4 dígitos numéricos.")]
+    public string? Pin { get; set; }
+}

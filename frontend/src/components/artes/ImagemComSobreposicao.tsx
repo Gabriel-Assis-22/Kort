@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTema } from '../../hooks/useTema';
+import { normalizarUrlImagem } from '../../utils/imagemUrl';
 
 interface ImagemComSobreposicaoProps {
   src: string;
@@ -41,9 +42,10 @@ export function ImagemComSobreposicao({
       style={{ border: '1px solid var(--cor-borda)' }}
     >
       <img
-        src={src}
+        src={normalizarUrlImagem(src)}
         alt={alt}
         loading="lazy"
+        referrerPolicy="no-referrer"
         className={`h-full w-full object-cover transition-transform duration-500 ${imagemClassName}`}
       />
 

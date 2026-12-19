@@ -1,6 +1,8 @@
+import axios from 'axios';
 import {
   Bell,
   Clock,
+  Delete,
   Eye,
   EyeOff,
   Maximize2,
@@ -11,7 +13,7 @@ import {
   VolumeX,
   WifiOff,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ArteBarbeiroAssinatura, ChapeuBucket } from '../../components/artes';
 import { extrairMensagemErro } from '../../services/api';
@@ -22,35 +24,29 @@ import type { EventoNotificacao, PayloadAlertaTempoReal, TvEstado } from '../../
 import { derivarTokensTema } from '../../utils/coresTema';
 import { desbloquearAudioTv, tocarSomAlertaTv } from '../../utils/somAlerta';
 import { extrairYouTubeEmbed } from '../../utils/youtube';
+import { normalizarUrlImagem } from '../../utils/imagemUrl';
 
 const CHAVE_TV_TOKEN = 'kort.tvToken';
-
-function extrairTokenDeEntrada(entrada: string): string {
-  const limpo = entrada.trim();
-  if (/^https?:\/\//i.test(limpo)) {
-    try {
-      const url = new URL(limpo);
-      return url.searchParams.get('token')?.trim() ?? limpo;
-    } catch {
-      return limpo;
-    }
-  }
-  return limpo;
-}
+const REGEX_PIN = /^\d{4}$/;
 
 export function TvPage() {
   const [searchParams] = useSearchParams();
 
   const [token, setToken] = useState<string>(() => {
-    const daUrl = searchParams.get('token')?.trim();
-    if (daUrl) {
+    const daUrl = (searchParams.get('pin') ?? searchParams.get('token') ?? '').trim();
+    if (REGEX_PIN.test(daUrl)) {
       localStorage.setItem(CHAVE_TV_TOKEN, daUrl);
       return daUrl;
     }
-    return localStorage.getItem(CHAVE_TV_TOKEN) ?? '';
+    const salvo = localStorage.getItem(CHAVE_TV_TOKEN)?.trim() ?? '';
+    if (REGEX_PIN.test(salvo)) return salvo;
+    if (salvo) localStorage.removeItem(CHAVE_TV_TOKEN);
+    return '';
   });
 
-  const [tokenInput, setTokenInput] = useState('');
+  const [pinInput, setPinInput] = useState('');
+  const [validandoPin, setValidandoPin] = useState(false);
+  const validandoRef = useRef(false);
   const [estado, setEstado] = useState<TvEstado | null>(null);
   const [iniciado, setIniciado] = useState(false);
   const [overlayVisivel, setOverlayVisivel] = useState(false);
@@ -65,9 +61,9 @@ export function TvPage() {
   estadoRef.current = estado;
   iniciadoRef.current = iniciado;
 
-  // Remove o token da barra de endereço após salvar em localStorage.
+  // Remove o PIN/token da barra de endereço após salvar em localStorage.
   useEffect(() => {
-    if (searchParams.get('token')) {
+    if (searchParams.get('pin') || searchParams.get('token')) {
       window.history.replaceState({}, '', '/tv');
     }
   }, [searchParams]);
@@ -133,9 +129,16 @@ export function TvPage() {
           setErro(null);
         }
       } catch (err) {
-        if (ativo) {
-          setErro(extrairMensagemErro(err, 'Token da TV inválido ou servidor indisponível.'));
+        if (!ativo) return;
+        const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+        const mensagem = extrairMensagemErro(err, 'PIN da TV inválido ou servidor indisponível.');
+        if (status === 401 || status === 429) {
+          localStorage.removeItem(CHAVE_TV_TOKEN);
+          setToken('');
+          setEstado(null);
+          setConectado(false);
         }
+        setErro(mensagem);
       }
     };
 
@@ -174,7 +177,7 @@ export function TvPage() {
       setToken('');
       setEstado(null);
       setConectado(false);
-      setErro('O token desta TV foi revogado pelo barbeiro. Pareie novamente com o novo link.');
+      setErro('O PIN desta TV foi alterado pelo barbeiro. Digite o novo PIN de 4 dígitos.');
     });
 
     conexao.onreconnecting(() => {
@@ -227,14 +230,62 @@ export function TvPage() {
     }
   }
 
-  function aoSalvarToken(e: FormEvent) {
-    e.preventDefault();
-    const extraido = extrairTokenDeEntrada(tokenInput);
-    if (!extraido) return;
-    localStorage.setItem(CHAVE_TV_TOKEN, extraido);
+  const validarEConectarPin = useCallback(async (pin: string) => {
+    if (!REGEX_PIN.test(pin) || validandoRef.current) return;
+    validandoRef.current = true;
+    setValidandoPin(true);
     setErro(null);
-    setToken(extraido);
-  }
+    try {
+      const dados = await tvService.obterEstado(pin);
+      localStorage.setItem(CHAVE_TV_TOKEN, pin);
+      setEstado(dados);
+      setPinInput('');
+      setToken(pin);
+    } catch (err) {
+      setErro(extrairMensagemErro(err, 'PIN de acesso da TV inválido.'));
+      setPinInput('');
+    } finally {
+      validandoRef.current = false;
+      setValidandoPin(false);
+    }
+  }, []);
+
+  const adicionarDigitoPin = useCallback((digito: string) => {
+    if (validandoRef.current) return;
+    setErro(null);
+    setPinInput((atual) => (atual.length >= 4 ? atual : atual + digito));
+  }, []);
+
+  const apagarDigitoPin = useCallback(() => {
+    if (validandoRef.current) return;
+    setErro(null);
+    setPinInput((atual) => atual.slice(0, -1));
+  }, []);
+
+  // Dispara a validação automaticamente assim que o 4º dígito é digitado (fora do updater do React).
+  useEffect(() => {
+    if (!token && pinInput.length === 4) {
+      void validarEConectarPin(pinInput);
+    }
+  }, [token, pinInput, validarEConectarPin]);
+
+  // Permite digitar os 4 números diretamente no teclado físico ou controle numérico da TV.
+  useEffect(() => {
+    if (token) return;
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        adicionarDigitoPin(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        apagarDigitoPin();
+      } else if (e.key === 'Escape') {
+        setPinInput('');
+      }
+    };
+    window.addEventListener('keydown', aoTeclar);
+    return () => window.removeEventListener('keydown', aoTeclar);
+  }, [token, adicionarDigitoPin, apagarDigitoPin]);
 
   async function alternarFullscreen() {
     try {
@@ -255,39 +306,96 @@ export function TvPage() {
     month: 'long',
   });
 
-  // Tela de pareamento quando não há token salvo
+  // Tela de pareamento por PIN de 4 dígitos (adaptada para controle remoto de Smart TV)
   if (!token) {
     return (
-      <div className="kort-fundo-pagina fixed inset-0 flex items-center justify-center p-6">
-        <form onSubmit={aoSalvarToken} className="kort-card relative z-10 w-full max-w-lg space-y-5 rounded-3xl p-8 text-center">
+      <div className="kort-fundo-pagina fixed inset-0 flex items-center justify-center p-6 select-none">
+        <div className="kort-card relative z-10 w-full max-w-md space-y-6 rounded-3xl p-8 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl" style={{ backgroundColor: 'var(--cor-destaque-suave)', color: 'var(--cor-destaque-legivel)' }}>
             <Tv className="h-7 w-7" />
           </div>
           <div>
             <h1 className="font-display text-3xl font-bold uppercase" style={{ color: 'var(--cor-texto)' }}>
-              Parear Modo TV
+              Modo TV
             </h1>
             <p className="mt-2 text-sm" style={{ color: 'var(--cor-texto-suave)' }}>
-              Cole o link ou token disponível em <strong>Painel → Configurações → Modo TV</strong>.
+              Digite o <strong>PIN de 4 dígitos</strong> disponível em <strong>Painel → Configurações → Modo TV</strong>.
             </p>
           </div>
+
           {erro && (
             <div className="rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm text-red-400">
               {erro}
             </div>
           )}
-          <input
-            type="text"
-            required
-            value={tokenInput}
-            onChange={(e) => setTokenInput(e.target.value)}
-            placeholder="Token ou URL completa (/tv?token=...)"
-            className="kort-input font-mono text-sm"
-          />
-          <button type="submit" className="kort-btn-destaque w-full cursor-pointer rounded-xl px-6 py-3 text-sm font-semibold">
-            Conectar TV
-          </button>
-        </form>
+
+          {/* Visor dos 4 dígitos */}
+          <div className="flex items-center justify-center gap-3">
+            {[0, 1, 2, 3].map((indice) => {
+              const digito = pinInput[indice];
+              const ativo = pinInput.length === indice && !validandoPin;
+              return (
+                <div
+                  key={indice}
+                  className="flex h-16 w-14 items-center justify-center rounded-2xl font-mono text-3xl font-bold transition"
+                  style={{
+                    backgroundColor: 'var(--cor-superficie-2)',
+                    color: 'var(--cor-texto)',
+                    border: `2px solid ${ativo || digito ? 'var(--cor-destaque-legivel)' : 'var(--cor-borda)'}`,
+                  }}
+                >
+                  {digito ? '•' : ''}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Teclado numérico grande para controle remoto (setas + OK) */}
+          <div className="mx-auto grid max-w-[280px] grid-cols-3 gap-2.5">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
+              <button
+                key={num}
+                type="button"
+                disabled={validandoPin}
+                onClick={() => adicionarDigitoPin(num)}
+                className="kort-btn-contorno flex h-14 cursor-pointer items-center justify-center rounded-2xl font-mono text-2xl font-bold transition focus:ring-2 focus:ring-[var(--cor-destaque-legivel)] focus:outline-none disabled:opacity-50"
+              >
+                {num}
+              </button>
+            ))}
+            <button
+              type="button"
+              disabled={validandoPin || pinInput.length === 0}
+              onClick={() => setPinInput('')}
+              className="kort-btn-contorno flex h-14 cursor-pointer items-center justify-center rounded-2xl text-xs font-semibold uppercase transition focus:ring-2 focus:ring-[var(--cor-destaque-legivel)] focus:outline-none disabled:opacity-40"
+            >
+              Limpar
+            </button>
+            <button
+              type="button"
+              disabled={validandoPin}
+              onClick={() => adicionarDigitoPin('0')}
+              className="kort-btn-contorno flex h-14 cursor-pointer items-center justify-center rounded-2xl font-mono text-2xl font-bold transition focus:ring-2 focus:ring-[var(--cor-destaque-legivel)] focus:outline-none disabled:opacity-50"
+            >
+              0
+            </button>
+            <button
+              type="button"
+              disabled={validandoPin || pinInput.length === 0}
+              onClick={apagarDigitoPin}
+              aria-label="Apagar dígito"
+              className="kort-btn-contorno flex h-14 cursor-pointer items-center justify-center rounded-2xl transition focus:ring-2 focus:ring-[var(--cor-destaque-legivel)] focus:outline-none disabled:opacity-40"
+            >
+              <Delete className="h-5 w-5" />
+            </button>
+          </div>
+
+          {validandoPin && (
+            <p className="text-xs font-semibold" style={{ color: 'var(--cor-texto-suave)' }}>
+              Validando PIN...
+            </p>
+          )}
+        </div>
       </div>
     );
   }
@@ -304,7 +412,8 @@ export function TvPage() {
           src={youtube.embedUrl}
           title={`YouTube — ${estado?.nomeBarbearia ?? 'Kort TV'}`}
           className="h-full w-full border-0"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
         />
       ) : (
@@ -316,7 +425,7 @@ export function TvPage() {
           <div className="relative z-10 flex max-w-2xl flex-col gap-6">
             <div className="flex items-center gap-4">
               {estado?.logoUrl ? (
-                <img src={estado.logoUrl} alt={estado.nomeBarbearia} className="h-16 w-16 rounded-2xl object-cover" />
+                <img src={normalizarUrlImagem(estado.logoUrl)} alt={estado.nomeBarbearia} referrerPolicy="no-referrer" className="h-16 w-16 rounded-2xl object-cover" />
               ) : (
                 <ChapeuBucket compacto className="h-12 w-20" />
               )}
@@ -517,7 +626,7 @@ export function TvPage() {
                 }}
                 className="kort-btn-contorno cursor-pointer rounded-xl px-4 py-2 text-xs font-semibold"
               >
-                Trocar token da TV
+                Trocar PIN da TV
               </button>
             )}
           </div>

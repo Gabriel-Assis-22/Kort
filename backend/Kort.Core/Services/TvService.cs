@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using Kort.Core.Enums;
@@ -11,7 +12,7 @@ namespace Kort.Core.Services;
 
 public interface ITvService
 {
-    Task<bool> ValidarTokenAsync(string? token);
+    Task<(bool Valido, bool Bloqueado)> ValidarTokenAsync(string? token, string? ipCliente = null);
     Task<TvEstadoOutput> ObterEstadoAsync();
     Task NotificarEventoAsync(EventoNotificacaoOutput evento, bool enviarWebPush = true, CancellationToken cancellationToken = default);
     Task NotificarConfiguracaoAtualizadaAsync(CancellationToken cancellationToken = default);
@@ -40,18 +41,60 @@ public class TvService : ITvService
         _logger = logger;
     }
 
-    public async Task<bool> ValidarTokenAsync(string? token)
+    private const int MaxTentativasPin = 10;
+    private static readonly TimeSpan JanelaBloqueioPin = TimeSpan.FromMinutes(5);
+    private static readonly ConcurrentDictionary<string, (int Falhas, DateTime ExpiraEmUtc)> TentativasPinPorIp = new();
+
+    public async Task<(bool Valido, bool Bloqueado)> ValidarTokenAsync(string? token, string? ipCliente = null)
     {
+        var chaveIp = string.IsNullOrWhiteSpace(ipCliente) ? "desconhecido" : ipCliente.Trim();
+        var agoraUtc = DateTime.UtcNow;
+
+        if (TentativasPinPorIp.TryGetValue(chaveIp, out var registro))
+        {
+            if (registro.ExpiraEmUtc <= agoraUtc)
+            {
+                TentativasPinPorIp.TryRemove(chaveIp, out _);
+            }
+            else if (registro.Falhas >= MaxTentativasPin)
+            {
+                return (false, true);
+            }
+        }
+
         if (string.IsNullOrWhiteSpace(token))
-            return false;
+        {
+            RegistrarFalhaPin(chaveIp, agoraUtc);
+            return (false, false);
+        }
 
         var config = await _configuracaoRepository.ObterAsync();
         if (config == null || string.IsNullOrWhiteSpace(config.TvTokenAcesso))
-            return false;
+            return (false, false);
 
         var recebido = Encoding.UTF8.GetBytes(token.Trim());
         var esperado = Encoding.UTF8.GetBytes(config.TvTokenAcesso);
-        return recebido.Length == esperado.Length && CryptographicOperations.FixedTimeEquals(recebido, esperado);
+        var valido = recebido.Length == esperado.Length && CryptographicOperations.FixedTimeEquals(recebido, esperado);
+
+        if (valido)
+        {
+            TentativasPinPorIp.TryRemove(chaveIp, out _);
+            return (true, false);
+        }
+
+        var falhas = RegistrarFalhaPin(chaveIp, agoraUtc);
+        return (false, falhas >= MaxTentativasPin);
+    }
+
+    private static int RegistrarFalhaPin(string chaveIp, DateTime agoraUtc)
+    {
+        var atualizado = TentativasPinPorIp.AddOrUpdate(
+            chaveIp,
+            _ => (1, agoraUtc.Add(JanelaBloqueioPin)),
+            (_, atual) => atual.ExpiraEmUtc <= agoraUtc
+                ? (1, agoraUtc.Add(JanelaBloqueioPin))
+                : (atual.Falhas + 1, atual.ExpiraEmUtc));
+        return atualizado.Falhas;
     }
 
     public async Task<TvEstadoOutput> ObterEstadoAsync()
