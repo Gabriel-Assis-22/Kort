@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.kort_gamma.twa",
+      "sha256_cert_fingerprints": [
+        "C0:7F:BB:FF:D7:A5:F7:8B:91:20:0C:0B:F6:3C:E0:27:FD:C0:37:88:C5:DF:B0:4A:A9:D9:01:6D:55:C6:1F:02"
+      ]
+    }
+  }
+]
