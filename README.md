@@ -58,7 +58,7 @@ Quando ativar `WhatsAppAtivo` no painel, aprove na Meta (idioma `pt_BR`):
    - `App__FrontendUrl` (URL do frontend na Vercel, ex.: `https://kort.vercel.app`)
    - `Jwt__Secret` (chave forte ≥ 32 caracteres)
    - `SeedAdmin__Nome`, `SeedAdmin__Telefone`, `SeedAdmin__Email`, `SeedAdmin__Senha`
-   - `Email__Provider=Resend`, `Email__ApiKey`, `Email__RemetenteEmail` (domínio verificado), `Email__RemetenteNome`
+   - `Email__Provider` (`Resend` com domínio verificado, ou `Brevo` gratuito até 300/dia sem domínio), `Email__ApiKey`, `Email__RemetenteEmail`, `Email__RemetenteNome`
    - `WebPush__Subject`, `WebPush__PublicKey`, `WebPush__PrivateKey`
    - `WhatsApp__*` (apenas se for habilitar WhatsApp)
 4. *Obs.:* Para que os `BackgroundService` e o SignalR da TV fiquem sempre ativos sem hibernação, utilize plano **Starter** (ou superior) na Render.

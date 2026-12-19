@@ -6,3 +6,5 @@
 !.env.example
 *.user
 *.log
+**/appsettings.Development.json
+**/Properties/

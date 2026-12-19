@@ -20,10 +20,13 @@ frontend/dev-dist/
 .env
 .env.*
 !.env.example
+backend/Kort.Api/appsettings.Development.json
+
+# Documentacao interna / planejamento local
+prompt_mestre_kort_plataforma_para_barbearia.md
 
 # IDEs e SO
 .vscode/*
-!.vscode/settings.json
 !.vscode/extensions.json
 .idea/
 .DS_Store
